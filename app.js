@@ -1716,7 +1716,7 @@
       state.settings.voiceRate = Number($('setVoiceRate').value);
       state.settings.voicePitch = Number($('setVoicePitch').value);
       state.settings.voiceName = $('setVoiceName').value;
-      speakText(formatVoiceMessage($('setVoiceTemplate').value, 'Rahul Sharma'), true);
+      speakText(formatVoiceMessage($('setVoiceTemplate').value, 'Prashant Kulkarni'), true);
       state.settings.voiceRate = oldRate;
       state.settings.voicePitch = oldPitch;
       state.settings.voiceName = oldVoice;
@@ -1727,7 +1727,7 @@
       printVotePaper({
         slipNo: '#TEST',
         timestamp: Date.now(),
-        voterName: 'Rahul Sharma',
+        voterName: 'Prashant Kulkarni',
         voterNote: 'Ward 1',
         candidateId: 'TEST',
         candidateName: state.candidates[0]?.name || 'Demo Candidate',
