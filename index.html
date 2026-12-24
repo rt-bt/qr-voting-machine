@@ -265,12 +265,21 @@
             required
           />
 
-          <label class="field-label" for="voterNoteInput" data-i18n="voterNoteLbl">Mobile / Roll No / Ward (Optional)</label>
+          <label class="field-label" for="voterPhoneInput">Mobile Number (10-digit for Confirmation SMS)</label>
+          <input
+            type="tel"
+            id="voterPhoneInput"
+            placeholder="e.g. 9876543210"
+            inputmode="numeric"
+            maxlength="13"
+          />
+
+          <label class="field-label" for="voterNoteInput" data-i18n="voterNoteLbl">Roll No / Ward (Optional)</label>
           <input
             type="text"
             id="voterNoteInput"
             data-i18n-placeholder="voterNotePh"
-            placeholder="Optional (e.g. Ward 2 / 98765XXXXX)"
+            placeholder="Optional (e.g. Ward 2 / Roll 14)"
             maxlength="40"
           />
 
@@ -427,9 +436,17 @@
             <div class="rs-row"><span data-i18n="refIdLbl">Reference ID</span><code id="rsHash">-</code></div>
           </div>
 
+          <!-- SMS Confirmation Live Status -->
+          <div id="smsStatusBanner" class="sms-status-banner hidden" role="status">
+            <span id="smsStatusText">Sending confirmation SMS…</span>
+          </div>
+
           <div class="rcpt-btn-stack">
             <button id="btnPrintSlip" class="btn btn-accent btn-lg">
               <span data-i18n="printSlipBtn">🖨️ Print Vote Slip</span> • <span id="btnPrinterSizeLbl">58mm</span>
+            </button>
+            <button id="btnSendWhatsapp" class="btn btn-outline hidden">
+              💬 Send WhatsApp Confirmation
             </button>
             <div class="rcpt-btn-row">
               <button id="btnReplayVoice" class="btn btn-outline" data-i18n="replayVoiceBtn">
@@ -734,6 +751,28 @@
               <label class="field-label">Slip Footer Message</label>
               <input type="text" id="setSlipFooter" value="Thank you! Your vote is safely recorded." />
               <button type="button" id="btnTestPrintSlip" class="btn btn-accent btn-sm mt-8">🖨️ Test Print Slip</button>
+            </div>
+
+            <div class="sub-card">
+              <h4>📲 SMS Confirmation (Fast2SMS)</h4>
+              <label class="switch-label">
+                <input type="checkbox" id="setEnableSms" checked />
+                <span>Send automatic confirmation SMS after vote</span>
+              </label>
+              <label class="switch-label mt-8">
+                <input type="checkbox" id="setRequirePhone" />
+                <span>Make 10-digit Mobile Number mandatory</span>
+              </label>
+              <label class="field-label">SMS Template (<code>{name}</code>, <code>{slip}</code>, <code>{ref}</code> — never reveals candidate)</label>
+              <input type="text" id="setSmsTemplate" value="Dear {name}, your vote has been confirmed! Receipt: {slip} | Ref: {ref}. Thank you for voting!" />
+              <div class="tip-box mt-8">
+                <strong>Secure Setup:</strong> Add <code>FAST2SMS_API_KEY</code> in <strong>Vercel → Project Settings → Environment Variables</strong> and redeploy. Your API key is never stored in Git or browser code.
+              </div>
+              <div class="form-grid-2 mt-8">
+                <input type="tel" id="testSmsPhone" placeholder="Test 10-digit number" maxlength="13" inputmode="numeric" />
+                <button type="button" id="btnTestSms" class="btn btn-primary btn-sm">📨 Send Test SMS</button>
+              </div>
+              <p id="testSmsResult" class="small" style="margin:6px 0 0;font-weight:600;"></p>
             </div>
 
             <div class="sub-card" id="changePasswordCard">

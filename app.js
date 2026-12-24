@@ -244,6 +244,9 @@
         showVoterOnSlip: true,
         slipFooter: 'Thank you! Your vote is safely recorded.',
         enableNota: true,
+        enableSms: true,
+        requirePhone: false,
+        smsTemplate: 'Dear {name}, your vote has been confirmed! Receipt: {slip} | Ref: {ref}. Thank you for voting!',
       },
       candidates: [
         { id: 'cand_1', name: 'Vikas Yadav', party: 'Uday Party', symbol: '☀️', image: null, photo: null },
@@ -1121,6 +1124,7 @@
     currentVoter = null;
     markedCandidateId = null;
     $('voterNameInput').value = '';
+    $('voterPhoneInput').value = '';
     $('voterNoteInput').value = '';
     $('nameErrorMsg').classList.add('hidden');
     showStep(2);
@@ -1415,13 +1419,91 @@
   }
 
   /* ---------------- STEP 2 -> STEP 3: Voter Name & Candidate List ---------------- */
+  function normalizeIndianPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+    if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+    return digits;
+  }
+
+  function formatSmsMessage(template, rec) {
+    return String(
+      template || 'Dear {name}, your vote has been confirmed! Receipt: {slip} | Ref: {ref}. Thank you for voting!'
+    )
+      .replace(/\{name\}/gi, rec.voterName || 'Voter')
+      .replace(/\{slip\}/gi, rec.slipNo || '')
+      .replace(/\{ref\}/gi, rec.hash || '');
+  }
+
+  async function sendConfirmationSms(rec) {
+    const banner = $('smsStatusBanner');
+    const textEl = $('smsStatusText');
+    if (!banner || !textEl) return;
+
+    if (!state.settings.enableSms || !rec.phone) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    banner.className = 'sms-status-banner';
+    textEl.textContent = `📨 Sending confirmation SMS to +91 XXXXX-XX${rec.phone.slice(-3)}…`;
+
+    try {
+      const resp = await fetch('/api/send-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: rec.phone,
+          voterName: rec.voterName,
+          slipNo: rec.slipNo,
+          hash: rec.hash,
+          message: formatSmsMessage(state.settings.smsTemplate, rec),
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data.ok) {
+        banner.className = 'sms-status-banner ok';
+        textEl.textContent = `✅ Confirmation SMS sent to ${data.maskedPhone || '+91 ' + rec.phone}!`;
+      } else {
+        banner.className = 'sms-status-banner err';
+        textEl.textContent = `⚠️ SMS not sent: ${data.error || 'Add FAST2SMS_API_KEY in Vercel settings.'}`;
+      }
+    } catch {
+      banner.className = 'sms-status-banner err';
+      textEl.textContent = '⚠️ SMS service unreachable right now. Use WhatsApp fallback below.';
+    }
+  }
+
+  function openWhatsappConfirmation(rec) {
+    if (!rec || !rec.phone) return;
+    const msg = formatSmsMessage(state.settings.smsTemplate, rec);
+    const url = `https://wa.me/91${rec.phone}?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank', 'noopener');
+  }
+
   function submitVoterName() {
     const name = $('voterNameInput').value.trim();
+    const rawPhone = $('voterPhoneInput').value.trim();
+    const phone = normalizeIndianPhone(rawPhone);
     const note = $('voterNoteInput').value.trim();
     const errEl = $('nameErrorMsg');
 
     if (name.length < 2) {
       errEl.textContent = 'Please enter your full name (at least 2 characters).';
+      errEl.classList.remove('hidden');
+      playErrorBuzz();
+      return;
+    }
+
+    if (state.settings.requirePhone && !/^[6-9]\d{9}$/.test(phone)) {
+      errEl.textContent = 'Please enter a valid 10-digit Indian mobile number.';
+      errEl.classList.remove('hidden');
+      playErrorBuzz();
+      return;
+    }
+
+    if (rawPhone && !/^[6-9]\d{9}$/.test(phone)) {
+      errEl.textContent = 'Mobile number must be a valid 10-digit Indian number (starting with 6–9).';
       errEl.classList.remove('hidden');
       playErrorBuzz();
       return;
@@ -1444,7 +1526,7 @@
     }
 
     errEl.classList.add('hidden');
-    currentVoter = { name, note };
+    currentVoter = { name, phone: /^[6-9]\d{9}$/.test(phone) ? phone : '', note };
     markedCandidateId = null;
     openBallotStep();
   }
@@ -1547,15 +1629,20 @@
       slipNo,
       timestamp: now,
       voterName: currentVoter.name,
+      phone: currentVoter.phone || '',
       voterNote: currentVoter.note || '',
       hash,
     };
 
     // Secret Ballot storage: record participation separately from anonymous candidate tally
+    const maskedNote = [
+      currentVoter.phone ? `+91 XXXXX-XX${currentVoter.phone.slice(-3)}` : '',
+      currentVoter.note || '',
+    ].filter(Boolean).join(' • ');
     state.voterRoll.unshift({
       serial: state.slipCounter,
       voterName: currentVoter.name,
-      voterNote: currentVoter.note || '',
+      voterNote: maskedNote,
       timestamp: now,
     });
     state.ballotCounts[cand.id] = (Number(state.ballotCounts[cand.id]) || 0) + 1;
@@ -1580,6 +1667,12 @@
       const voiceMsg = formatVoiceMessage(state.settings.voiceTemplate, record.voterName);
       $('voiceMsgText').textContent = voiceMsg;
       speakText(voiceMsg, false, true);
+
+      // Show WhatsApp fallback if valid phone provided & trigger auto Fast2SMS
+      if ($('btnSendWhatsapp')) {
+        $('btnSendWhatsapp').classList.toggle('hidden', !record.phone);
+      }
+      sendConfirmationSms(record);
 
       if (state.settings.autoPrint) {
         setTimeout(() => printVotePaper(record), 1200);
@@ -1977,6 +2070,9 @@
     $('setAutoPrint').checked = !!s.autoPrint;
     $('setShowVoterOnSlip').checked = !!s.showVoterOnSlip;
     $('setSlipFooter').value = s.slipFooter;
+    if ($('setEnableSms')) $('setEnableSms').checked = s.enableSms !== false;
+    if ($('setRequirePhone')) $('setRequirePhone').checked = !!s.requirePhone;
+    if ($('setSmsTemplate')) $('setSmsTemplate').value = s.smsTemplate || 'Dear {name}, your vote has been confirmed! Receipt: {slip} | Ref: {ref}. Thank you for voting!';
   }
 
   function saveSettingsFromForm() {
@@ -1999,6 +2095,9 @@
     s.autoPrint = $('setAutoPrint').checked;
     s.showVoterOnSlip = $('setShowVoterOnSlip').checked;
     s.slipFooter = $('setSlipFooter').value.trim() || 'Thank you for voting!';
+    if ($('setEnableSms')) s.enableSms = $('setEnableSms').checked;
+    if ($('setRequirePhone')) s.requirePhone = $('setRequirePhone').checked;
+    if ($('setSmsTemplate')) s.smsTemplate = $('setSmsTemplate').value.trim() || 'Dear {name}, your vote has been confirmed! Receipt: {slip} | Ref: {ref}. Thank you for voting!';
 
     saveState();
     applySettingsToUi();
@@ -2133,6 +2232,7 @@
 
     // Step 4: Receipt, Voice & Print
     $('btnPrintSlip').addEventListener('click', () => printVotePaper(lastVoteRecord));
+    $('btnSendWhatsapp').addEventListener('click', () => openWhatsappConfirmation(lastVoteRecord));
     $('btnReplayVoice').addEventListener('click', () => {
       if (lastVoteRecord) {
         speakText(formatVoiceMessage(state.settings.voiceTemplate, lastVoteRecord.voterName), true, true);
@@ -2385,6 +2485,46 @@
       msgEl.style.color = '#15803d';
       msgEl.textContent = '✅ Admin password updated successfully!';
       showToast('✅ Admin password updated!');
+    });
+
+    $('btnTestSms').addEventListener('click', async () => {
+      const phone = normalizeIndianPhone($('testSmsPhone').value);
+      const resEl = $('testSmsResult');
+      if (!/^[6-9]\d{9}$/.test(phone)) {
+        resEl.style.color = '#dc2626';
+        resEl.textContent = '❌ Enter a valid 10-digit Indian mobile number.';
+        return;
+      }
+      resEl.style.color = '#1e40af';
+      resEl.textContent = '📨 Sending test SMS…';
+      try {
+        const resp = await fetch('/api/send-sms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone,
+            voterName: 'Test Voter',
+            slipNo: '#TEST',
+            hash: 'VRF-TEST0001',
+            message: formatSmsMessage($('setSmsTemplate').value, {
+              voterName: 'Test Voter',
+              slipNo: '#TEST',
+              hash: 'VRF-TEST0001',
+            }),
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.ok) {
+          resEl.style.color = '#15803d';
+          resEl.textContent = `✅ Test SMS sent to ${data.maskedPhone}!`;
+        } else {
+          resEl.style.color = '#b45309';
+          resEl.textContent = `⚠️ ${data.error || 'Could not send SMS.'}`;
+        }
+      } catch {
+        resEl.style.color = '#dc2626';
+        resEl.textContent = '❌ Network error calling /api/send-sms.';
+      }
     });
 
     // Settings tab
