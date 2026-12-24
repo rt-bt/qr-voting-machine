@@ -515,7 +515,7 @@
             <h3>📊 Votes by Candidate</h3>
             <div class="btn-group">
               <button id="btnExportResultsCsv" class="btn btn-primary btn-sm">⬇ Export Results CSV</button>
-              <button id="btnResetVotesOnly" class="btn btn-danger-outline btn-sm">↺ Reset All Votes</button>
+              <button id="btnResetVotesOnly" class="btn btn-danger-outline btn-sm">🔄 Reset Election</button>
             </div>
           </div>
           <div id="resultsChartBox" class="results-list"></div>
@@ -746,7 +746,8 @@
                 </label>
               </div>
               <div class="divider"></div>
-              <button type="button" id="btnFactoryReset" class="btn btn-danger-outline btn-sm">⚠️ Reset Everything</button>
+              <button type="button" id="btnOpenResetModalSettings" class="btn btn-accent btn-sm" style="width:100%;margin-bottom:8px;">🔄 Start New Election / Reset</button>
+              <button type="button" id="btnFactoryReset" class="btn btn-danger-outline btn-sm" style="width:100%;">⚠️ Reset Everything to Defaults</button>
             </div>
           </div>
 
@@ -754,6 +755,57 @@
             <button id="btnSaveSettings" class="btn btn-success">💾 Save All Settings</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Election / New Election Modal -->
+  <div id="resetElectionModal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="resetElectionBackdrop"></div>
+    <div class="modal-card modal-sm">
+      <h3>🔄 Reset Election / Start New Election</h3>
+      <p class="muted small">Prepare this Voting Machine for the next election. Your Admin password, school logo, and voice/printer settings stay safe.</p>
+
+      <div class="reset-options mt-8">
+        <label class="reset-opt-card active" id="optCardVotesOnly">
+          <input type="radio" name="resetMode" value="votesOnly" checked />
+          <div>
+            <strong>Reset Votes Only (Recommended)</strong>
+            <span class="muted small">Clears vote counts, voter list &amp; receipt counter. Keeps all candidates, photos &amp; symbols.</span>
+          </div>
+        </label>
+
+        <label class="reset-opt-card" id="optCardFullNew">
+          <input type="radio" name="resetMode" value="fullNew" />
+          <div>
+            <strong>Full New Election (Fresh Start)</strong>
+            <span class="muted small">Clears all votes, voter list &amp; candidates so you can set up a brand-new election.</span>
+          </div>
+        </label>
+      </div>
+
+      <div id="fullNewElectionFields" class="hidden mt-8">
+        <label class="field-label" for="resetNewTitle">New Election Title (Optional)</label>
+        <input type="text" id="resetNewTitle" placeholder="e.g. School Cabinet Election 2027" />
+        <label class="switch-label mt-8">
+          <input type="checkbox" id="chkResetKeepSamples" />
+          <span>Load 4 starter sample candidates</span>
+        </label>
+      </div>
+
+      <div class="reset-backup-bar mt-8">
+        <span class="small">Save current results first?</span>
+        <button type="button" id="btnResetModalBackup" class="btn btn-outline btn-sm">⬇ Backup JSON</button>
+      </div>
+
+      <label class="switch-label mt-8" style="background:#fef2f2;border:1px solid #fecaca;padding:8px 10px;border-radius:8px;">
+        <input type="checkbox" id="chkConfirmElectionReset" />
+        <span class="small">I understand this clears current election votes.</span>
+      </label>
+
+      <div class="modal-footer">
+        <button type="button" id="btnCancelElectionReset" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="btnConfirmElectionReset" class="btn btn-danger-solid" disabled>🔄 Confirm Reset</button>
       </div>
     </div>
   </div>

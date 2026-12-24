@@ -2007,6 +2007,64 @@
     showToast('✅ All settings saved!');
   }
 
+  function openResetElectionModal() {
+    document.querySelector('input[name="resetMode"][value="votesOnly"]').checked = true;
+    $('optCardVotesOnly').classList.add('active');
+    $('optCardFullNew').classList.remove('active');
+    $('fullNewElectionFields').classList.add('hidden');
+    $('resetNewTitle').value = '';
+    $('chkResetKeepSamples').checked = false;
+    $('chkConfirmElectionReset').checked = false;
+    $('btnConfirmElectionReset').disabled = true;
+    $('resetElectionModal').classList.remove('hidden');
+  }
+
+  function closeResetElectionModal() {
+    $('resetElectionModal').classList.add('hidden');
+  }
+
+  function performElectionReset() {
+    const mode = document.querySelector('input[name="resetMode"]:checked')?.value || 'votesOnly';
+    state.voterRoll = [];
+    state.ballotCounts = {};
+    state.slipCounter = 0;
+
+    if (mode === 'fullNew') {
+      const newTitle = $('resetNewTitle').value.trim();
+      if (newTitle) state.settings.electionTitle = newTitle;
+      if ($('chkResetKeepSamples').checked) {
+        state.candidates = createDefaultState().candidates;
+      } else {
+        state.candidates = [];
+      }
+      resetCandidateForm();
+    }
+
+    currentVoter = null;
+    markedCandidateId = null;
+    lastVoteRecord = null;
+    saveState();
+    applySettingsToUi();
+    renderAdminResults();
+    renderAdminWhoVoted();
+    renderAdminCandidates();
+    loadSettingsIntoForm();
+    closeResetElectionModal();
+    showToast(
+      mode === 'fullNew'
+        ? '✅ New election ready! Add your new candidates.'
+        : '✅ Election votes reset! Ready for the next round.'
+    );
+  }
+
+  function exportBackupJson() {
+    downloadFile(
+      `qr-voting-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(state, null, 2),
+      'application/json'
+    );
+  }
+
   /* ---------------- Event Binding ---------------- */
   function bindEvents() {
     // Header Display Language Pills (Independent from Voice Language!)
@@ -2123,16 +2181,24 @@
       downloadFile('voting-results.csv', rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
     });
 
-    $('btnResetVotesOnly').addEventListener('click', () => {
-      if (!confirm('Reset all votes and voter participation list? (Your candidate list will remain saved.)')) return;
-      state.voterRoll = [];
-      state.ballotCounts = {};
-      state.slipCounter = 0;
-      saveState();
-      renderAdminResults();
-      renderAdminWhoVoted();
-      renderAdminCandidates();
-      showToast('All votes have been reset.');
+    $('btnResetVotesOnly').addEventListener('click', openResetElectionModal);
+    $('btnOpenResetModalSettings').addEventListener('click', openResetElectionModal);
+    $('btnCancelElectionReset').addEventListener('click', closeResetElectionModal);
+    $('resetElectionBackdrop').addEventListener('click', closeResetElectionModal);
+    $('btnResetModalBackup').addEventListener('click', exportBackupJson);
+    $('btnConfirmElectionReset').addEventListener('click', performElectionReset);
+
+    document.querySelectorAll('input[name="resetMode"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        const isFull = radio.value === 'fullNew' && radio.checked;
+        $('optCardVotesOnly').classList.toggle('active', !isFull);
+        $('optCardFullNew').classList.toggle('active', isFull);
+        $('fullNewElectionFields').classList.toggle('hidden', !isFull);
+      });
+    });
+
+    $('chkConfirmElectionReset').addEventListener('change', (e) => {
+      $('btnConfirmElectionReset').disabled = !e.target.checked;
     });
 
     // Admin Voters Who Voted (Participation only — secret ballot)
@@ -2323,13 +2389,7 @@
 
     $('btnSaveSettings').addEventListener('click', saveSettingsFromForm);
 
-    $('btnExportBackup').addEventListener('click', () => {
-      downloadFile(
-        `qr-voting-backup-${new Date().toISOString().slice(0, 10)}.json`,
-        JSON.stringify(state, null, 2),
-        'application/json'
-      );
-    });
+    $('btnExportBackup').addEventListener('click', exportBackupJson);
 
     $('importBackupInput').addEventListener('change', (e) => {
       const f = e.target.files?.[0];
@@ -2394,6 +2454,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         $('adminPinModal').classList.add('hidden');
+        closeResetElectionModal();
       }
     });
   }

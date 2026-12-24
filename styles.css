@@ -3647,3 +3647,65 @@ input:focus, textarea:focus, select:focus {
 .secret-ballot-note p {
   margin: 2px 0 0;
 }
+
+/* Election Reset Modal */
+.reset-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reset-opt-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.reset-opt-card input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--navy);
+  flex-shrink: 0;
+}
+
+.reset-opt-card strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--navy);
+}
+
+.reset-opt-card span {
+  display: block;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.reset-opt-card.active {
+  border-color: var(--navy);
+  background: #eff6ff;
+}
+
+.reset-backup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+
+.btn-danger-solid {
+  background: var(--red);
+  color: #fff;
+}
+.btn-danger-solid:hover:not(:disabled) {
+  background: #b91c1c;
+}
