@@ -1062,19 +1062,14 @@
     const now = Date.now();
     state.slipCounter += 1;
     const slipNo = '#' + String(state.slipCounter).padStart(4, '0');
-    const hash = makeHash(slipNo, currentVoter.name, cand.id);
+    const hash = makeHash(slipNo, currentVoter.name, 'SECRET-BALLOT');
 
+    // Receipt record omits candidate choice completely for strict secret ballot
     const record = {
       slipNo,
       timestamp: now,
       voterName: currentVoter.name,
       voterNote: currentVoter.note || '',
-      candidateId: cand.id,
-      candidateName: cand.name,
-      party: cand.party,
-      symbol: cand.symbol,
-      image: cand.image || null,
-      photo: cand.photo || null,
       hash,
     };
 
@@ -1125,17 +1120,16 @@
     } else {
       $('vpVoterRow').classList.add('hidden');
     }
-    $('vpSymbol').innerHTML = renderSymbolHtml(rec);
-    $('vpCandName').textContent = rec.candidateName;
-    $('vpPartyName').textContent = rec.party;
-    $('vpQrBox').innerHTML = generateQrSvg(`${rec.slipNo}|${rec.hash}|${rec.candidateName}`, 66);
+    $('vpSymbol').textContent = '✅';
+    $('vpCandName').textContent = 'VOTE RECORDED';
+    $('vpPartyName').textContent = '🔒 Secret Ballot • Choice Private';
+    $('vpQrBox').innerHTML = generateQrSvg(`${rec.slipNo}|${rec.hash}|VOTE-RECORDED`, 66);
     $('vpHash').textContent = rec.hash;
     $('vpFooter').textContent = state.settings.slipFooter;
 
     $('rcptHeading').textContent = `Thank you, ${rec.voterName}!`;
     $('rsSlipNo').textContent = rec.slipNo;
     $('rsVoterName').textContent = rec.voterName;
-    $('rsCandidateName').textContent = `${rec.symbol || ''} ${rec.candidateName} (${rec.party})`;
     $('rsHash').textContent = rec.hash;
   }
 
@@ -1166,10 +1160,10 @@
       $('psVoterBlock').classList.add('hidden');
     }
 
-    $('psSymbol').innerHTML = renderSymbolHtml(rec);
-    $('psCandName').textContent = rec.candidateName;
-    $('psPartyName').textContent = rec.party;
-    $('psQrBox').innerHTML = generateQrSvg(`${rec.slipNo}|${rec.hash}|${rec.candidateName}`, 96);
+    $('psSymbol').textContent = '✓';
+    $('psCandName').textContent = 'VOTE RECORDED';
+    $('psPartyName').textContent = 'Secret Ballot - Choice Private';
+    $('psQrBox').innerHTML = generateQrSvg(`${rec.slipNo}|${rec.hash}|VOTE-RECORDED`, 96);
     $('psHash').textContent = rec.hash;
     $('psFooter').textContent = state.settings.slipFooter;
 
@@ -1777,11 +1771,6 @@
         timestamp: Date.now(),
         voterName: 'Prashant Kulkarni',
         voterNote: 'Ward 1',
-        candidateId: 'TEST',
-        candidateName: state.candidates[0]?.name || 'Demo Candidate',
-        party: state.candidates[0]?.party || 'Demo Party',
-        symbol: state.candidates[0]?.symbol || '☀️',
-        image: state.candidates[0]?.image || null,
         hash: 'VRF-TEST0001',
       });
     });
