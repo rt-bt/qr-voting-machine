@@ -190,6 +190,80 @@
     return 'VRF-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
   }
 
+  const SCHOOL_LOGO_SRC = 'school-logo.jpg';
+
+  function generateBrandedQrSvg(text, sizePx = 248) {
+    if (typeof window.qrcode !== 'function') {
+      return `<div style="font-size:11px;padding:12px;border:1px solid #999;">${escapeHtml(text)}</div>`;
+    }
+    try {
+      const qr = window.qrcode(0, 'H');
+      qr.addData(String(text));
+      qr.make();
+
+      const count = qr.getModuleCount();
+      const margin = 3;
+      const total = count + margin * 2;
+      const gradId = 'qrg_' + Math.random().toString(36).slice(2, 8);
+
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) ||
+        (r < 7 && c >= count - 7) ||
+        (r >= count - 7 && c < 7);
+
+      // Center logo clear zone (~23% width — safe under Error Correction 'H')
+      const logoModules = Math.max(7, Math.round(count * 0.23));
+      const logoStart = (count - logoModules) / 2;
+      const logoEnd = logoStart + logoModules;
+
+      const isCenterLogo = (r, c) =>
+        r >= logoStart - 0.55 &&
+        r < logoEnd + 0.55 &&
+        c >= logoStart - 0.55 &&
+        c < logoEnd + 0.55;
+
+      let dots = '';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (!qr.isDark(r, c) || isFinder(r, c) || isCenterLogo(r, c)) continue;
+          const x = (c + margin + 0.04).toFixed(2);
+          const y = (r + margin + 0.04).toFixed(2);
+          dots += `<rect x="${x}" y="${y}" width="0.92" height="0.92" rx="0.32" />`;
+        }
+      }
+
+      const eyeSvg = (ox, oy, outerColor, innerColor) => `
+        <rect x="${ox + 0.5}" y="${oy + 0.5}" width="6" height="6" rx="1.6" fill="none" stroke="${outerColor}" stroke-width="1"/>
+        <rect x="${ox + 2}" y="${oy + 2}" width="3" height="3" rx="0.9" fill="${innerColor}"/>
+      `;
+
+      const lx = margin + logoStart;
+      const ly = margin + logoStart;
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${total} ${total}" role="img" aria-label="Branded Voting QR Code">
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0b5d33" />
+              <stop offset="50%" stop-color="#0f2557" />
+              <stop offset="100%" stop-color="#991b1b" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="${total}" height="${total}" rx="2" fill="#ffffff"/>
+          <g fill="url(#${gradId})">${dots}</g>
+          ${eyeSvg(margin, margin, '#b91c1c', '#0b6e3c')}
+          ${eyeSvg(margin + count - 7, margin, '#0f2557', '#b91c1c')}
+          ${eyeSvg(margin, margin + count - 7, '#0b6e3c', '#0f2557')}
+          <rect x="${(lx - 0.55).toFixed(2)}" y="${(ly - 0.55).toFixed(2)}" width="${(logoModules + 1.1).toFixed(2)}" height="${(logoModules + 1.1).toFixed(2)}" rx="1.5" fill="#ffffff" stroke="#f59e0b" stroke-width="0.32"/>
+          <rect x="${(lx - 0.25).toFixed(2)}" y="${(ly - 0.25).toFixed(2)}" width="${(logoModules + 0.5).toFixed(2)}" height="${(logoModules + 0.5).toFixed(2)}" rx="1.2" fill="#ffffff" stroke="#b91c1c" stroke-width="0.14"/>
+          <image href="${SCHOOL_LOGO_SRC}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${logoModules.toFixed(2)}" height="${logoModules.toFixed(2)}" preserveAspectRatio="xMidYMid meet"/>
+        </svg>
+      `;
+    } catch {
+      return generateQrSvg(text, sizePx);
+    }
+  }
+
   function generateQrSvg(text, sizePx = 180) {
     if (typeof window.qrcode !== 'function') {
       return `<div style="font-size:11px;padding:12px;border:1px solid #999;">${escapeHtml(text)}</div>`;
@@ -434,10 +508,10 @@
 
   function renderMasterQrVisuals() {
     const val = state.settings.masterQrValue || getSmartDefaultQr();
-    $('masterQrMainBox').innerHTML = generateQrSvg(val, 220);
+    $('masterQrMainBox').innerHTML = generateBrandedQrSvg(val, 248);
     $('masterQrCodeLabel').textContent = val;
     if ($('adminMasterQrPreview')) {
-      $('adminMasterQrPreview').innerHTML = generateQrSvg(val, 200);
+      $('adminMasterQrPreview').innerHTML = generateBrandedQrSvg(val, 220);
       $('adminMasterQrText').textContent = val;
     }
   }
@@ -627,58 +701,172 @@
   }
 
   /* ---------------- Master QR Download & Poster Print ---------------- */
+  function drawRoundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
   function downloadMasterQrPng() {
     if (typeof window.qrcode !== 'function') return;
     const val = state.settings.masterQrValue || getSmartDefaultQr();
-    const qr = window.qrcode(0, 'M');
+    const qr = window.qrcode(0, 'H');
     qr.addData(val);
     qr.make();
-    const imgUrl = qr.createDataURL(10, 16);
-    const img = new Image();
-    img.onload = () => {
+
+    const finishDraw = (logoImg) => {
+      const W = 800;
+      const H = 980;
       const c = document.createElement('canvas');
-      c.width = 540;
-      c.height = 640;
+      c.width = W;
+      c.height = H;
       const ctx = c.getContext('2d');
+
+      // Outer colorful gradient background
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#b91c1c');
+      bg.addColorStop(0.5, '#f59e0b');
+      bg.addColorStop(1, '#0b6e3c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Inner white poster card
+      drawRoundRectPath(ctx, 28, 28, W - 56, H - 56, 36);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = '#0f2557';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+      ctx.fill();
+
+      // Top school logo
+      if (logoImg) {
+        ctx.drawImage(logoImg, (W - 110) / 2, 52, 110, 110);
+      }
+
+      // Header title
       ctx.fillStyle = '#0f2557';
-      ctx.fillRect(14, 14, c.width - 28, 76);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 22px sans-serif';
+      ctx.font = 'bold 34px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(state.settings.electionTitle.slice(0, 30), c.width / 2, 60);
-      ctx.drawImage(img, 95, 118, 350, 350);
+      ctx.fillText(state.settings.electionTitle.slice(0, 32), W / 2, 206);
+
+      // Pill badge
+      drawRoundRectPath(ctx, (W - 290) / 2, 224, 290, 44, 22);
+      const pillG = ctx.createLinearGradient((W - 290) / 2, 0, (W + 290) / 2, 0);
+      pillG.addColorStop(0, '#b91c1c');
+      pillG.addColorStop(1, '#0b6e3c');
+      ctx.fillStyle = pillG;
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('SCAN TO VOTE', W / 2, 253);
+
+      // Branded colorful QR matrix
+      const qrBoxSize = 530;
+      const qrX = (W - qrBoxSize) / 2;
+      const qrY = 290;
+      drawRoundRectPath(ctx, qrX - 14, qrY - 14, qrBoxSize + 28, qrBoxSize + 28, 28);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+
+      const count = qr.getModuleCount();
+      const margin = 3;
+      const total = count + margin * 2;
+      const cell = qrBoxSize / total;
+
+      const isFinder = (r, col) =>
+        (r < 7 && col < 7) ||
+        (r < 7 && col >= count - 7) ||
+        (r >= count - 7 && col < 7);
+
+      const logoModules = Math.max(7, Math.round(count * 0.23));
+      const logoStart = (count - logoModules) / 2;
+      const logoEnd = logoStart + logoModules;
+      const isCenterLogo = (r, col) =>
+        r >= logoStart - 0.55 &&
+        r < logoEnd + 0.55 &&
+        col >= logoStart - 0.55 &&
+        col < logoEnd + 0.55;
+
+      const qg = ctx.createLinearGradient(qrX, qrY, qrX + qrBoxSize, qrY + qrBoxSize);
+      qg.addColorStop(0, '#0b5d33');
+      qg.addColorStop(0.5, '#0f2557');
+      qg.addColorStop(1, '#991b1b');
+      ctx.fillStyle = qg;
+
+      for (let r = 0; r < count; r++) {
+        for (let col = 0; col < count; col++) {
+          if (!qr.isDark(r, col) || isFinder(r, col) || isCenterLogo(r, col)) continue;
+          const x = qrX + (col + margin + 0.04) * cell;
+          const y = qrY + (r + margin + 0.04) * cell;
+          drawRoundRectPath(ctx, x, y, cell * 0.92, cell * 0.92, cell * 0.3);
+          ctx.fill();
+        }
+      }
+
+      const drawEye = (ox, oy, outerColor, innerColor) => {
+        const ex = qrX + (ox + margin) * cell;
+        const ey = qrY + (oy + margin) * cell;
+        drawRoundRectPath(ctx, ex + cell * 0.5, ey + cell * 0.5, cell * 6, cell * 6, cell * 1.5);
+        ctx.strokeStyle = outerColor;
+        ctx.lineWidth = cell;
+        ctx.stroke();
+        drawRoundRectPath(ctx, ex + cell * 2, ey + cell * 2, cell * 3, cell * 3, cell * 0.85);
+        ctx.fillStyle = innerColor;
+        ctx.fill();
+      };
+
+      drawEye(0, 0, '#b91c1c', '#0b6e3c');
+      drawEye(count - 7, 0, '#0f2557', '#b91c1c');
+      drawEye(0, count - 7, '#0b6e3c', '#0f2557');
+
+      // Center logo badge
+      const lx = qrX + (margin + logoStart) * cell;
+      const ly = qrY + (margin + logoStart) * cell;
+      const ls = logoModules * cell;
+      drawRoundRectPath(ctx, lx - cell * 0.55, ly - cell * 0.55, ls + cell * 1.1, ls + cell * 1.1, cell * 1.4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+      if (logoImg) {
+        ctx.drawImage(logoImg, lx, ly, ls, ls);
+      }
+
+      // Footer text
       ctx.fillStyle = '#0f2557';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText('SCAN TO VOTE', c.width / 2, 520);
-      ctx.fillStyle = '#475569';
-      ctx.font = 'bold 16px monospace';
-      ctx.fillText(val.slice(0, 44), c.width / 2, 562);
-      ctx.fillStyle = '#15803d';
-      ctx.font = '15px sans-serif';
-      ctx.fillText('Scan QR → Enter Name → Mark & Vote → Print Slip', c.width / 2, 598);
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(val.slice(0, 48), W / 2, 870);
+      ctx.fillStyle = '#0b6e3c';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText('Scan QR → Enter Name → Mark & Vote → Print Slip', W / 2, 912);
+
       const a = document.createElement('a');
-      a.download = 'Master-Voting-QR.png';
+      a.download = 'School-Branded-Voting-QR.png';
       a.href = c.toDataURL('image/png');
       a.click();
     };
-    img.src = imgUrl;
+
+    const logo = new Image();
+    logo.onload = () => finishDraw(logo);
+    logo.onerror = () => finishDraw(null);
+    logo.src = SCHOOL_LOGO_SRC;
   }
 
   function printMasterQrPoster() {
     const val = state.settings.masterQrValue || getSmartDefaultQr();
     $('posterTitle').textContent = state.settings.electionTitle;
     $('posterSub').textContent = 'Scan This QR Code To Cast Your Vote';
-    $('posterQrBox').innerHTML = generateQrSvg(val, 340);
+    $('posterQrBox').innerHTML = generateBrandedQrSvg(val, 360);
     $('posterCodeText').textContent = val;
 
     document.body.classList.remove('print-mode-slip');
     document.body.classList.add('print-mode-poster');
-    setTimeout(() => window.print(), 100);
+    setTimeout(() => window.print(), 120);
   }
 
   /* ---------------- STEP 2 -> STEP 3: Voter Name & Candidate List ---------------- */

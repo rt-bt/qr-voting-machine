@@ -72,14 +72,35 @@ html, body {
 }
 
 .brand-emblem {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
   display: grid;
   place-items: center;
-  font-size: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.brand-logo-wrap {
+  background: #ffffff;
+  padding: 3px;
+  border: 2px solid #f59e0b;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.header-school-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.paper-logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  margin: 0 auto 3px;
+  display: block;
 }
 
 .header-brand h1 {
@@ -1957,30 +1978,55 @@ input:focus, textarea:focus, select:focus {
   padding: 16px 12px 12px;
 }
 
+.master-qr-fancy {
+  background: linear-gradient(145deg, #b91c1c 0%, #f59e0b 48%, #0b6e3c 100%);
+  padding: 12px 14px 14px;
+  border-radius: 22px;
+  box-shadow: 0 16px 34px rgba(15, 37, 87, 0.18), 0 4px 10px rgba(11, 110, 60, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mqf-top-pill {
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f2557;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
 .master-qr-frame {
-  background: #fff;
-  border: 3px solid var(--navy);
+  background: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.95);
   border-radius: 16px;
-  padding: 16px;
-  box-shadow: 0 12px 26px rgba(15, 37, 87, 0.12);
+  padding: 10px;
+  box-shadow: inset 0 0 0 2px rgba(245, 158, 11, 0.35), 0 6px 18px rgba(0, 0, 0, 0.14);
   text-align: center;
 }
 
 .master-qr-svg svg {
-  width: 210px;
-  height: 210px;
+  width: 248px;
+  height: 248px;
   display: block;
 }
 
 .master-qr-code-text {
-  margin-top: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #fef9c3;
+  padding: 5px 12px;
+  border-radius: 999px;
   font-family: "Courier New", Consolas, monospace;
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 800;
-  color: var(--navy);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   word-break: break-all;
-  max-width: 220px;
+  max-width: 256px;
+  text-align: center;
 }
 
 .master-qr-hint {
@@ -2300,14 +2346,16 @@ input:focus, textarea:focus, select:focus {
 }
 
 .admin-qr-preview svg {
-  width: 190px;
-  height: 190px;
+  width: 220px;
+  height: 220px;
   margin: 0 auto;
   display: block;
   background: #fff;
-  padding: 6px;
-  border: 2px solid var(--navy);
-  border-radius: 10px;
+  padding: 8px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #f59e0b, 0 8px 20px rgba(15, 37, 87, 0.16);
 }
 
 .cand-badge-inline {
@@ -2369,13 +2417,26 @@ input:focus, textarea:focus, select:focus {
     color: #334155;
     margin: 4mm 0 8mm;
   }
+  .poster-school-logo {
+    width: 34mm;
+    height: 34mm;
+    object-fit: contain;
+    margin: 0 auto 3mm;
+    display: block;
+  }
+  .poster-qr-fancy {
+    display: inline-block;
+    padding: 4mm;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #b91c1c 0%, #f59e0b 50%, #0b6e3c 100%);
+  }
   .poster-qr svg {
-    width: 95mm;
-    height: 95mm;
+    width: 96mm;
+    height: 96mm;
     margin: 0 auto;
     display: block;
-    border: 3px solid #0f2557;
-    padding: 4mm;
+    background: #fff;
+    padding: 3mm;
     border-radius: 8px;
   }
   .poster-code {

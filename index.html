@@ -13,7 +13,9 @@
   <!-- Main Header -->
   <header class="app-header no-print">
     <div class="header-brand">
-      <div class="brand-emblem" aria-hidden="true">🗳️</div>
+      <div class="brand-emblem brand-logo-wrap">
+        <img src="school-logo.jpg" alt="School Logo" class="header-school-logo" />
+      </div>
       <div>
         <h1 id="headerElectionTitle">QR Electronic Voting Machine</h1>
         <p id="headerElectionSubtitle" class="header-sub">Single QR Scan • Mark &amp; Vote • Print Vote Slip • Voice</p>
@@ -89,8 +91,11 @@
         </div>
 
         <div class="master-qr-display">
-          <div class="master-qr-frame">
-            <div id="masterQrMainBox" class="master-qr-svg"></div>
+          <div class="master-qr-fancy">
+            <div class="mqf-top-pill">✨ SCAN TO VOTE ✨</div>
+            <div class="master-qr-frame">
+              <div id="masterQrMainBox" class="master-qr-svg"></div>
+            </div>
             <div class="master-qr-code-text" id="masterQrCodeLabel">EVM-VOTE-QR</div>
           </div>
           <p class="master-qr-hint">
@@ -280,6 +285,7 @@
               <div class="vvpat-paper" id="vvpatPaper">
                 <div class="paper-perf"></div>
                 <div class="paper-head">
+                  <img src="school-logo.jpg" alt="School Logo" class="paper-logo" />
                   <div class="paper-org" id="vpOrgTitle">QR VOTING MACHINE</div>
                   <div class="paper-sub">VOTE CONFIRMATION SLIP</div>
                 </div>
@@ -648,9 +654,12 @@
   <section id="printPosterArea" class="print-only print-poster-area" aria-hidden="true">
     <div class="poster-box">
       <div class="poster-tricolor"></div>
+      <img src="school-logo.jpg" alt="School Logo" class="poster-school-logo" />
       <h1 id="posterTitle">QR ELECTRONIC VOTING MACHINE</h1>
       <p id="posterSub">Scan This QR Code To Cast Your Vote</p>
-      <div class="poster-qr" id="posterQrBox"></div>
+      <div class="poster-qr-fancy">
+        <div class="poster-qr" id="posterQrBox"></div>
+      </div>
       <div class="poster-code" id="posterCodeText">EVM-VOTE-QR</div>
       <ol class="poster-steps">
         <li>Scan this QR code with your phone or booth scanner</li>
