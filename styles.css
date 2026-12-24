@@ -36,6 +36,7 @@ html, body {
   background-size: auto, auto, auto, 22px 22px, auto;
   color: var(--text);
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 .hidden {
@@ -3055,36 +3056,319 @@ input:focus, textarea:focus, select:focus {
 }
 
 @media (max-width: 680px) {
-  .real-evm-shell {
-    padding: 12px 10px 10px;
+  /* Compact 2-Row Mobile Header (Non-sticky so EVM gets full screen height!) */
+  .app-header {
+    position: relative;
+    top: 0;
+    padding: 10px 12px;
+    gap: 8px;
   }
-  .real-evm-colhead,
-  .real-evm-row {
-    grid-template-columns: 1fr 142px;
+  .header-brand {
+    width: 100%;
+    gap: 9px;
   }
-  .colh-paper,
-  .evm-paper-side {
-    grid-template-columns: 32px 46px 1fr 50px;
-    padding: 6px;
-    gap: 2px;
+  .brand-emblem {
+    width: 38px;
+    height: 38px;
   }
-  .evm-photo-box { width: 40px; height: 46px; }
-  .evm-photo-initials { font-size: 13px; }
-  .form-grid-cand { grid-template-columns: 1fr; }
-  .evm-sno { font-size: 18px; }
-  .evm-cand-name { font-size: 14px; }
-  .evm-cand-party { font-size: 10.5px; }
-  .evm-sym-box { width: 44px; height: 40px; font-size: 24px; }
-  .colh-panel,
-  .evm-panel-side {
-    grid-template-columns: 36px 1fr;
-    padding: 6px 8px;
+  .header-brand h1 {
+    font-size: 15.5px;
+    line-height: 1.15;
+  }
+  .header-sub {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: calc(100vw - 80px);
+  }
+  .header-stats {
     gap: 6px;
   }
-  .evm-lamp-red { width: 18px; height: 18px; }
-  .real-blue-btn { height: 38px; font-size: 11px; }
-  .real-evm-title { font-size: 11.5px; }
-  .real-evm-topbar { flex-wrap: wrap; justify-content: center; }
+  .stat-pill {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+  .header-actions {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .lang-pill-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+  #btnFullscreen {
+    display: none;
+  }
+  #btnOpenAdmin {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  /* Tighter booth padding so cards never overflow horizontally */
+  .booth-main {
+    padding: 12px 10px 24px;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .card {
+    padding: 14px 12px;
+  }
+
+  /* Clean 4-Column Mobile Stepper (Zero Clipping!) */
+  .step-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  .step-line {
+    display: none;
+  }
+  .step-item {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    padding: 7px 4px;
+    border-radius: 10px;
+    font-size: 10px;
+    line-height: 1.15;
+    min-width: 0;
+  }
+  .step-item .step-num {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    font-size: 11px;
+  }
+  .step-label {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  /* Master QR Card Fit */
+  .master-qr-fancy {
+    max-width: 100%;
+    padding: 10px 10px 12px;
+  }
+  .master-qr-frame {
+    padding: 6px;
+  }
+  .master-qr-svg svg {
+    width: min(216px, 68vw);
+    height: min(216px, 68vw);
+  }
+  .master-qr-code-text {
+    max-width: min(230px, 74vw);
+    font-size: 10px;
+    word-break: break-word;
+  }
+  .btn-lg {
+    padding: 11px 14px;
+    font-size: 14px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Clean Mobile Voter Info Bar (No trailing pipe!) */
+  .evm-voter-strip {
+    padding: 10px 12px;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .evs-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+  }
+  .evs-sep {
+    display: none;
+  }
+  .evs-meta {
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+
+  /* GORGEOUS 2-TIER MOBILE EVM BALLOT UNIT */
+  .real-evm-shell {
+    padding: 12px 10px 12px;
+    border-width: 3px;
+    border-radius: 14px;
+  }
+  .evm-screw {
+    width: 9px;
+    height: 9px;
+  }
+  .evm-screw.tl { top: 5px; left: 5px; }
+  .evm-screw.tr { top: 5px; right: 5px; }
+  .evm-screw.bl { bottom: 5px; left: 5px; }
+  .evm-screw.br { bottom: 5px; right: 5px; }
+
+  .real-evm-topbar {
+    padding: 8px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .real-evm-brand {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .evm-top-logo {
+    width: 28px;
+    height: 28px;
+  }
+  .real-evm-title {
+    font-size: 12px;
+    letter-spacing: 0.7px;
+  }
+  .real-evm-sub {
+    font-size: 9.5px;
+  }
+  .real-evm-ready {
+    padding: 4px 10px;
+  }
+  .real-evm-label {
+    font-size: 10.5px;
+  }
+  .evm-lamp {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Hide cramped desktop column header on narrow phones */
+  .real-evm-colhead {
+    display: none;
+  }
+  .real-evm-rows {
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  /* Each Candidate = Authentic 2-Tier Molded Mobile EVM Module */
+  .real-evm-row {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    border: 2px solid #475569;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+  }
+  .real-evm-row.nota-evm-row {
+    border-top: 2px solid #475569;
+    border-style: dashed;
+  }
+
+  /* Top Tier: Spacious Pinkish-Ivory Ballot Strip */
+  .evm-paper-side {
+    grid-template-columns: 30px 52px 1fr 52px;
+    padding: 10px 10px;
+    gap: 8px;
+    border-right: none;
+    border-bottom: 2px solid #64748b;
+  }
+  .evm-sno {
+    font-size: 18px;
+    padding-right: 4px;
+    border-right: 1.5px solid #cbd5e1;
+  }
+  .evm-photo-box {
+    width: 48px;
+    height: 54px;
+  }
+  .evm-photo-initials {
+    font-size: 15px;
+  }
+  .evm-cand-block {
+    padding: 0 2px;
+  }
+  .evm-cand-name {
+    font-size: 15.5px;
+    line-height: 1.2;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  .evm-cand-party {
+    font-size: 11.5px;
+  }
+  .evm-sym-box {
+    width: 48px;
+    height: 44px;
+    font-size: 26px;
+  }
+
+  /* Bottom Tier: Hardware Slate-Grey Switch Strip with Wide Thumb Button */
+  .evm-panel-side {
+    grid-template-columns: 44px 1fr;
+    padding: 9px 12px;
+    gap: 12px;
+    box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.12);
+  }
+  .evm-lamp-red {
+    width: 22px;
+    height: 22px;
+  }
+  .real-blue-btn {
+    height: 44px;
+    font-size: 14px;
+    letter-spacing: 1.2px;
+  }
+
+  /* Bottom Plate Clear of Corner Screws */
+  .real-evm-bottom {
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-size: 10px;
+  }
+
+  .form-grid-cand {
+    grid-template-columns: 1fr;
+  }
+
+  /* Mobile Footer Fit (Zero Clipping!) */
+  .app-footer {
+    padding: 16px 12px;
+  }
+  .footer-credit {
+    font-size: clamp(14px, 4.2vw, 20px);
+    letter-spacing: 0.4px;
+    word-break: break-word;
+  }
+
+  /* Receipt Slip Fit on Narrow Phones */
+  .vvpat-window {
+    min-height: 290px;
+    padding: 10px 8px 14px;
+  }
+  .vvpat-paper {
+    width: min(230px, 82vw);
+  }
+  .receipt-actions-card {
+    padding: 16px 14px;
+  }
 }
 
 /* App Bottom Credit Footer */
