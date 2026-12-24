@@ -408,7 +408,7 @@
             </div>
             <div class="voice-text-box">
               <div class="voice-label">VOICE ANNOUNCEMENT</div>
-              <div class="voice-msg" id="voiceMsgText">Dear Prashant Kulkarni, your vote has been confirmed</div>
+              <div class="voice-msg" id="voiceMsgText">ಆತ್ಮೀಯ Prashant Kulkarni, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!</div>
             </div>
           </div>
 
@@ -653,8 +653,15 @@
                 <input type="checkbox" id="setEnableVoice" checked />
                 <span>Play Voice Confirmation after vote</span>
               </label>
+              <label class="field-label">Voice Language</label>
+              <select id="setVoiceLang">
+                <option value="kn-IN">Kannada (ಕನ್ನಡ) — Default</option>
+                <option value="en-IN">English</option>
+                <option value="hi-IN">Hindi / Hinglish</option>
+              </select>
               <label class="field-label">Voice Message (<code>{name}</code> = voter name)</label>
-              <input type="text" id="setVoiceTemplate" value="Dear {name}, your vote has been confirmed" />
+              <input type="text" id="setVoiceTemplate" value="ಆತ್ಮೀಯ {name}, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!" />
+              <p id="knVoiceStatusNote" class="muted small" style="margin:4px 0 0;"></p>
               <label class="field-label">Voice Selection</label>
               <select id="setVoiceName"></select>
               <div class="form-grid-2 mt-8">

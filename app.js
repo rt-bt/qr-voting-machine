@@ -23,6 +23,12 @@
     '📘', '⚽', '🏆', '🌾', '🔥', '💎', '🦋', '🎯'
   ];
 
+  const VOICE_PRESETS = {
+    'kn-IN': 'ಆತ್ಮೀಯ {name}, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!',
+    'en-IN': 'Dear {name}, your vote has been confirmed. Thank you!',
+    'hi-IN': 'Dear {name}, aapka vote confirm ho gaya. Dhanyavaad!',
+  };
+
   function createDefaultState() {
     return {
       settings: {
@@ -35,7 +41,8 @@
         enableBeep: true,
         enableVoice: true,
         soundMuted: false,
-        voiceTemplate: 'Dear {name}, your vote has been confirmed',
+        voiceLang: 'kn-IN',
+        voiceTemplate: VOICE_PRESETS['kn-IN'],
         voiceName: '',
         voiceRate: 0.95,
         voicePitch: 1.0,
@@ -135,8 +142,15 @@
       if (!merged.settings.adminPin || merged.settings.adminPin === '1234') {
         merged.settings.adminPin = def.settings.adminPin;
       }
-      if (merged.settings.voiceTemplate === 'Dear {name}, aapka vote confirm ho gaya') {
-        merged.settings.voiceTemplate = def.settings.voiceTemplate;
+      if (
+        merged.settings.voiceTemplate === 'Dear {name}, aapka vote confirm ho gaya' ||
+        merged.settings.voiceTemplate === 'Dear {name}, your vote has been confirmed'
+      ) {
+        merged.settings.voiceLang = 'kn-IN';
+        merged.settings.voiceTemplate = VOICE_PRESETS['kn-IN'];
+      }
+      if (!merged.settings.voiceLang) {
+        merged.settings.voiceLang = 'kn-IN';
       }
       if (merged.settings.slipFooter === 'Aapka vote surakshit roop se darj hua!') {
         merged.settings.slipFooter = def.settings.slipFooter;
@@ -496,11 +510,28 @@
     populateVoiceSelect();
   }
 
-  function getPreferredVoice() {
+  function getPreferredVoice(targetLang) {
     if (!availableVoices.length) return null;
     if (state.settings.voiceName) {
       const exact = availableVoices.find((v) => v.name === state.settings.voiceName);
       if (exact) return exact;
+    }
+    const lang = targetLang || state.settings.voiceLang || 'kn-IN';
+    if (/^kn/i.test(lang)) {
+      return (
+        availableVoices.find((v) => /^kn[-_]IN/i.test(v.lang)) ||
+        availableVoices.find((v) => /^kn/i.test(v.lang)) ||
+        availableVoices.find((v) => /kannada|gagan|sapna/i.test(v.name)) ||
+        null
+      );
+    }
+    if (/^hi/i.test(lang)) {
+      return (
+        availableVoices.find((v) => /^hi[-_]IN/i.test(v.lang)) ||
+        availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
+        availableVoices.find((v) => /hindi|india|heera|kalpana|ravi/i.test(v.name)) ||
+        null
+      );
     }
     return (
       availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
@@ -511,14 +542,30 @@
     );
   }
 
+  function updateKannadaVoiceNote() {
+    const note = $('knVoiceStatusNote');
+    if (!note) return;
+    const lang = ($('setVoiceLang') && $('setVoiceLang').value) || state.settings.voiceLang || 'kn-IN';
+    if (!/^kn/i.test(lang)) {
+      note.textContent = '';
+      return;
+    }
+    const hasNativeKn = availableVoices.some((v) => /^kn/i.test(v.lang) || /kannada|gagan|sapna/i.test(v.name));
+    if (hasNativeKn) {
+      note.textContent = '✅ Native Kannada voice detected on this device.';
+    } else {
+      note.textContent = 'ℹ️ No native Kannada voice installed on this PC — Android/Chrome plays native Kannada; here Kannada pronunciation fallback will be used.';
+    }
+  }
+
   function populateVoiceSelect() {
     const sel = $('setVoiceName');
     if (!sel) return;
     const current = state.settings.voiceName;
-    sel.innerHTML = `<option value="">Auto (Best English Voice)</option>`;
+    sel.innerHTML = `<option value="">Auto (Best Kannada / Indian Voice)</option>`;
     const sorted = [...availableVoices].sort((a, b) => {
       const score = (v) =>
-        /^en[-_]IN/i.test(v.lang) ? 0 : /^en[-_]US/i.test(v.lang) ? 1 : /^en/i.test(v.lang) ? 2 : 3;
+        /^kn/i.test(v.lang) ? 0 : /^hi[-_]IN/i.test(v.lang) ? 1 : /^en[-_]IN/i.test(v.lang) ? 2 : /^en/i.test(v.lang) ? 3 : 4;
       return score(a) - score(b) || a.name.localeCompare(b.name);
     });
     sorted.forEach((v) => {
@@ -528,10 +575,11 @@
       if (v.name === current) opt.selected = true;
       sel.appendChild(opt);
     });
+    updateKannadaVoiceNote();
   }
 
   function formatVoiceMessage(template, voterName) {
-    return String(template || 'Dear {name}, your vote has been confirmed')
+    return String(template || VOICE_PRESETS['kn-IN'])
       .replace(/\{name\}/gi, voterName || 'Voter');
   }
 
@@ -540,15 +588,36 @@
     if (!('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(message);
-      const voice = getPreferredVoice();
+      const targetLang = state.settings.voiceLang || 'kn-IN';
+      let spokenText = String(message || '');
+      let voice = getPreferredVoice(targetLang);
+
+      // If Kannada text is requested but device lacks native kn-IN voice, use clear phonetic Kannada fallback
+      const hasNativeKn = availableVoices.some((v) => /^kn/i.test(v.lang) || /kannada|gagan|sapna/i.test(v.name));
+      if (!voice && /^kn/i.test(targetLang) && !hasNativeKn && /[\u0C80-\u0CFF]/.test(spokenText)) {
+        const nameMatch = spokenText.match(/ಆತ್ಮೀಯ\s+([^,]+)/);
+        const voterName = nameMatch ? nameMatch[1].trim() : '';
+        if (/ಈಗಾಗಲೇ/.test(spokenText)) {
+          spokenText = `Aathmeeya ${voterName}, neevu eegaagale mathadaana maadiddeeri.`;
+        } else {
+          spokenText = `Aathmeeya ${voterName}, nimma mathadaana yashasviyaagide. Dhanyavaadagalu!`;
+        }
+        voice =
+          availableVoices.find((v) => /^hi[-_]IN/i.test(v.lang)) ||
+          availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
+          availableVoices.find((v) => /^en/i.test(v.lang)) ||
+          availableVoices[0] ||
+          null;
+      }
+
+      const utter = new SpeechSynthesisUtterance(spokenText);
       if (voice) {
         utter.voice = voice;
         utter.lang = voice.lang;
       } else {
-        utter.lang = 'en-IN';
+        utter.lang = targetLang;
       }
-      utter.rate = Number(state.settings.voiceRate) || 0.95;
+      utter.rate = Number(state.settings.voiceRate) || 0.92;
       utter.pitch = Number(state.settings.voicePitch) || 1.0;
       utter.volume = 1;
       window.speechSynthesis.speak(utter);
@@ -961,7 +1030,10 @@
         errEl.textContent = `"${name}" has already voted (${formatDateTime(exists.timestamp).full}).`;
         errEl.classList.remove('hidden');
         playErrorBuzz();
-        speakText(`Dear ${name}, your vote has already been recorded`);
+        const dupMsg = /^kn/i.test(state.settings.voiceLang || 'kn-IN')
+          ? `ಆತ್ಮೀಯ ${name}, ನೀವು ಈಗಾಗಲೇ ಮತದಾನ ಮಾಡಿದ್ದೀರಿ.`
+          : `Dear ${name}, your vote has already been recorded`;
+        speakText(dupMsg);
         return;
       }
     }
@@ -1488,6 +1560,7 @@
 
     $('setEnableBeep').checked = !!s.enableBeep;
     $('setEnableVoice').checked = !!s.enableVoice;
+    $('setVoiceLang').value = s.voiceLang || 'kn-IN';
     $('setVoiceTemplate').value = s.voiceTemplate;
     $('setVoiceRate').value = s.voiceRate;
     $('lblVoiceRate').textContent = Number(s.voiceRate).toFixed(2);
@@ -1511,7 +1584,8 @@
 
     s.enableBeep = $('setEnableBeep').checked;
     s.enableVoice = $('setEnableVoice').checked;
-    s.voiceTemplate = $('setVoiceTemplate').value.trim() || 'Dear {name}, your vote has been confirmed';
+    s.voiceLang = $('setVoiceLang').value || 'kn-IN';
+    s.voiceTemplate = $('setVoiceTemplate').value.trim() || VOICE_PRESETS[s.voiceLang] || VOICE_PRESETS['kn-IN'];
     s.voiceName = $('setVoiceName').value;
     s.voiceRate = Number($('setVoiceRate').value) || 0.95;
     s.voicePitch = Number($('setVoicePitch').value) || 1.0;
@@ -1764,6 +1838,16 @@
     });
 
     // Settings tab
+    $('setVoiceLang').addEventListener('change', (e) => {
+      const lang = e.target.value;
+      if (VOICE_PRESETS[lang]) {
+        $('setVoiceTemplate').value = VOICE_PRESETS[lang];
+      }
+      state.settings.voiceName = '';
+      if ($('setVoiceName')) $('setVoiceName').value = '';
+      updateKannadaVoiceNote();
+    });
+
     $('setVoiceRate').addEventListener('input', (e) => {
       $('lblVoiceRate').textContent = Number(e.target.value).toFixed(2);
     });
@@ -1775,13 +1859,16 @@
       const oldRate = state.settings.voiceRate;
       const oldPitch = state.settings.voicePitch;
       const oldVoice = state.settings.voiceName;
+      const oldLang = state.settings.voiceLang;
       state.settings.voiceRate = Number($('setVoiceRate').value);
       state.settings.voicePitch = Number($('setVoicePitch').value);
       state.settings.voiceName = $('setVoiceName').value;
+      state.settings.voiceLang = $('setVoiceLang').value || 'kn-IN';
       speakText(formatVoiceMessage($('setVoiceTemplate').value, 'Prashant Kulkarni'), true);
       state.settings.voiceRate = oldRate;
       state.settings.voicePitch = oldPitch;
       state.settings.voiceName = oldVoice;
+      state.settings.voiceLang = oldLang;
     });
 
     $('btnTestPrintSlip').addEventListener('click', () => {
