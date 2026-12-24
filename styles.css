@@ -1677,6 +1677,18 @@ input:focus, textarea:focus, select:focus {
   color: var(--muted);
 }
 
+.cand-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cand-admin-card.editing-cand {
+  border-color: var(--saffron);
+  background: #fff7ed;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

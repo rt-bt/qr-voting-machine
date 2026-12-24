@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,7 +16,7 @@
       <div class="brand-emblem" aria-hidden="true">🗳️</div>
       <div>
         <h1 id="headerElectionTitle">QR Electronic Voting Machine</h1>
-        <p id="headerElectionSubtitle" class="header-sub">Single QR Scan • Mark &amp; Vote • Print Vote Paper • Voice</p>
+        <p id="headerElectionSubtitle" class="header-sub">Single QR Scan • Mark &amp; Vote • Print Vote Slip • Voice</p>
       </div>
     </div>
 
@@ -62,7 +62,7 @@
       <div class="step-line"></div>
       <div class="step-item" id="stepInd4">
         <span class="step-num">4</span>
-        <span class="step-label">Print Vote Paper</span>
+        <span class="step-label">Print Vote Slip</span>
       </div>
     </div>
 
@@ -83,7 +83,7 @@
         <div class="card-head">
           <div>
             <h2>Master Voting QR Code</h2>
-            <p class="muted">Is QR code ko scan karte hi Voter ka naam dalne ka option khulega</p>
+            <p class="muted">Scan this QR code to open the Voter Name entry screen</p>
           </div>
           <span class="badge badge-green">Active</span>
         </div>
@@ -94,7 +94,7 @@
             <div class="master-qr-code-text" id="masterQrCodeLabel">EVM-VOTE-QR</div>
           </div>
           <p class="master-qr-hint">
-            Apne <strong>mobile phone camera</strong> ya booth scanner se ye QR scan karein — seedhe Voter Name screen khul jayegi!
+            Scan with your <strong>mobile phone camera</strong> or booth scanner to jump straight to Voter Name entry.
           </p>
         </div>
 
@@ -113,8 +113,8 @@
       <div class="card scanner-card">
         <div class="card-head">
           <div>
-            <h2>QR Code Scan Karein</h2>
-            <p class="muted">Webcam, Phone Camera, USB Scanner ya QR Photo se scan karein</p>
+            <h2>Scan QR Code</h2>
+            <p class="muted">Use webcam, phone camera, USB scanner, or upload a QR photo</p>
           </div>
           <span class="badge badge-navy" id="scannerStatusBadge">Ready</span>
         </div>
@@ -130,13 +130,13 @@
               <span class="corner br"></span>
               <div class="scan-laser" id="scanLaser"></div>
             </div>
-            <p class="scan-hint" id="cameraHint">Camera band hai — "Start Camera" dabayein</p>
+            <p class="scan-hint" id="cameraHint">Camera is off — press "Start Camera"</p>
           </div>
           <div class="scan-placeholder" id="cameraPlaceholder">
             <div class="ph-icon">📷</div>
             <h3>Scan Master QR</h3>
-            <p>Master QR Code ko camera ke samne rakhte hi Voter Name box khul jayega.</p>
-            <p class="ph-note">USB QR Scanner gun seedhe kaam karta hai — bas QR scan karein!</p>
+            <p>Hold the Master QR Code in front of the camera to open the Voter Name screen.</p>
+            <p class="ph-note">USB QR scanners work directly — just scan and press Enter!</p>
           </div>
         </div>
 
@@ -151,7 +151,7 @@
             🔄 Switch Camera
           </button>
           <label class="btn btn-outline file-btn">
-            📁 QR Photo Upload
+            📁 Upload QR Photo
             <input type="file" id="qrImageInput" accept="image/*" hidden />
           </label>
         </div>
@@ -162,7 +162,7 @@
             <input
               type="text"
               id="manualQrInput"
-              placeholder="USB QR Scanner input ya Master Code (EVM-VOTE-QR)"
+              placeholder="USB QR scanner input or Master Code (EVM-VOTE-QR)"
             />
           </div>
           <button type="submit" class="btn btn-primary">Verify QR</button>
@@ -174,8 +174,8 @@
     <section id="nameView" class="name-entry-section hidden">
       <div class="card name-entry-card">
         <div class="qr-ok-pill">✅ QR CODE SCANNED SUCCESSFULLY</div>
-        <h2>Voter Ka Naam Daalein</h2>
-        <p class="muted">Apna poora naam likhkar <strong>OK</strong> dabayein — uske baad Candidate List khulegi</p>
+        <h2>Enter Voter Name</h2>
+        <p class="muted">Type your full name and click <strong>OK</strong> to view the candidate list</p>
 
         <form id="voterNameForm" class="name-form" autocomplete="off">
           <label class="field-label" for="voterNameInput">Voter Name *</label>
@@ -183,7 +183,7 @@
             type="text"
             id="voterNameInput"
             class="big-input"
-            placeholder="Jaise: Rahul Sharma"
+            placeholder="e.g. Rahul Sharma"
             maxlength="60"
             required
           />
@@ -203,7 +203,7 @@
               ← Back to QR
             </button>
             <button type="submit" class="btn btn-success btn-lg">
-              ✅ OK — Candidate List Dekhein →
+              ✅ OK — View Candidate List →
             </button>
           </div>
         </form>
@@ -218,7 +218,7 @@
           <div>
             <div class="vb-tag">✅ VOTER READY</div>
             <div class="vb-name" id="activeVoterName">Rahul Sharma</div>
-            <div class="vb-meta" id="activeVoterMeta">Apna pasandida candidate mark karke neeche Vote button dabayein</div>
+            <div class="vb-meta" id="activeVoterMeta">Mark your preferred candidate and click Cast Vote below</div>
           </div>
         </div>
         <button id="btnCancelBallot" class="btn btn-outline-light btn-sm">
@@ -229,7 +229,7 @@
       <div class="evm-bu evm-bu-wide" aria-label="Candidate Ballot List">
         <div class="evm-bu-top">
           <div class="evm-bu-title">
-            <span class="evm-hi">मतपत्र सूची</span>
+            <span class="evm-hi">DIGITAL BALLOT</span>
             <span class="evm-en">CANDIDATE LIST — MARK &amp; VOTE</span>
           </div>
           <div class="evm-ready-box">
@@ -239,8 +239,8 @@
         </div>
 
         <div class="evm-bu-note">
-          Step 1: Candidate ke samne click karke <strong>✓ MARK</strong> karein &nbsp;•&nbsp;
-          Step 2: Neeche <strong>VOTE KAREIN</strong> button dabayein
+          Step 1: Click a candidate row to <strong>✓ MARK</strong> &nbsp;•&nbsp;
+          Step 2: Click <strong>CAST VOTE</strong> below
         </div>
 
         <!-- Candidate rows injected by JS -->
@@ -249,24 +249,24 @@
         <!-- Bottom Submit Vote Bar -->
         <div class="ballot-submit-bar">
           <div class="selected-summary" id="selectedSummary">
-            <span class="muted-light">Abhi koi candidate mark nahi kiya gaya hai.</span>
+            <span class="muted-light">No candidate marked yet.</span>
           </div>
           <button id="btnCastVote" class="btn btn-success btn-vote-submit" disabled>
-            🗳️ Vote Karein →
+            🗳️ Cast Vote →
           </button>
         </div>
       </div>
     </section>
 
-    <!-- STEP 4: VVPAT Vote Paper + Voice + Print -->
+    <!-- STEP 4: VVPAT Vote Slip + Voice + Print -->
     <section id="receiptView" class="receipt-layout hidden">
       <div class="receipt-grid">
-        <!-- Left: Animated VVPAT Vote Paper -->
+        <!-- Left: Animated VVPAT Vote Slip -->
         <div class="vvpat-unit">
           <div class="vvpat-top">
             <div class="vvpat-title">
-              <span class="evm-hi">मतपत्र पर्ची</span>
-              <span class="evm-en">VOTE PAPER / VVPAT SLIP</span>
+              <span class="evm-hi">VVPAT SLIP</span>
+              <span class="evm-en">VOTE CONFIRMATION PAPER</span>
             </div>
             <div class="vvpat-status-dot">
               <span class="led led-amber on"></span>
@@ -281,7 +281,7 @@
                 <div class="paper-perf"></div>
                 <div class="paper-head">
                   <div class="paper-org" id="vpOrgTitle">QR VOTING MACHINE</div>
-                  <div class="paper-sub">VOTE CONFIRMATION PAPER</div>
+                  <div class="paper-sub">VOTE CONFIRMATION SLIP</div>
                 </div>
                 <div class="paper-divider"></div>
                 <div class="paper-row"><span>Slip No:</span><strong id="vpSlipNo">#0001</strong></div>
@@ -306,8 +306,8 @@
         <!-- Right: Confirmation, Voice & Print Controls -->
         <div class="card receipt-actions-card">
           <div class="confirmed-badge">✅ VOTE CONFIRMED!</div>
-          <h2 id="rcptHeading">Dhanyavaad, Rahul Sharma!</h2>
-          <p class="muted" id="rcptSubtext">Aapka vote safaltapoorvak darj ho gaya hai.</p>
+          <h2 id="rcptHeading">Thank you, Rahul Sharma!</h2>
+          <p class="muted" id="rcptSubtext">Your vote has been securely recorded.</p>
 
           <div class="voice-banner voice-banner-light" id="voiceBanner">
             <div class="voice-waves" aria-hidden="true">
@@ -315,7 +315,7 @@
             </div>
             <div class="voice-text-box">
               <div class="voice-label">VOICE ANNOUNCEMENT</div>
-              <div class="voice-msg" id="voiceMsgText">Dear Rahul Sharma, aapka vote confirm ho gaya</div>
+              <div class="voice-msg" id="voiceMsgText">Dear Rahul Sharma, your vote has been confirmed</div>
             </div>
           </div>
 
@@ -328,7 +328,7 @@
 
           <div class="rcpt-btn-stack">
             <button id="btnPrintSlip" class="btn btn-accent btn-lg">
-              🖨️ Print Vote Paper • <span id="btnPrinterSizeLbl">58mm</span>
+              🖨️ Print Vote Slip • <span id="btnPrinterSizeLbl">58mm</span>
             </button>
             <div class="rcpt-btn-row">
               <button id="btnReplayVoice" class="btn btn-outline">
@@ -353,10 +353,10 @@
     <div class="modal-backdrop" id="adminPinBackdrop"></div>
     <div class="modal-card modal-xs">
       <h3>🔒 Admin Access</h3>
-      <p class="muted small">Admin Panel kholne ke liye PIN daalein (Default: <strong>1234</strong>)</p>
+      <p class="muted small">Enter PIN to open Admin Panel (Default: <strong>1234</strong>)</p>
       <form id="adminPinForm">
         <input type="password" id="adminPinInput" class="pin-input" maxlength="8" placeholder="••••" inputmode="numeric" />
-        <p id="adminPinError" class="error-text hidden">Galat PIN! Dobara koshish karein.</p>
+        <p id="adminPinError" class="error-text hidden">Incorrect PIN. Please try again.</p>
         <div class="modal-footer">
           <button type="button" id="btnCancelPin" class="btn btn-secondary">Cancel</button>
           <button type="submit" class="btn btn-primary">Unlock</button>
@@ -372,14 +372,14 @@
       <div class="admin-head">
         <div>
           <h2>⚙ Admin Control Panel</h2>
-          <p class="muted small">Winner, Kisko Kitna Vote Mila, Kaun Kisko Vote Diya, Candidates &amp; Settings</p>
+          <p class="muted small">Winner, vote counts, voter log, editable candidates, Master QR &amp; settings</p>
         </div>
         <button id="btnCloseAdmin" class="btn btn-secondary btn-sm">✕ Close</button>
       </div>
 
       <div class="admin-tabs" role="tablist">
         <button class="tab-btn active" data-tab="tabResults">🏆 Winner &amp; Results</button>
-        <button class="tab-btn" data-tab="tabWhoVoted">👥 Kaun Kisko Vote Diya</button>
+        <button class="tab-btn" data-tab="tabWhoVoted">👥 Voter Log</button>
         <button class="tab-btn" data-tab="tabCandidates">🧑 Candidates</button>
         <button class="tab-btn" data-tab="tabMasterQr">🎫 Master QR Code</button>
         <button class="tab-btn" data-tab="tabSettings">🔊 Voice &amp; Printer</button>
@@ -401,7 +401,7 @@
               <div class="kpi-value" id="kpiTotalCands">0</div>
             </div>
             <div class="kpi-card kpi-amber">
-              <div class="kpi-label">Top Candidate Votes</div>
+              <div class="kpi-label">Leading Votes</div>
               <div class="kpi-value" id="kpiTopVotes">0</div>
             </div>
             <div class="kpi-card">
@@ -411,7 +411,7 @@
           </div>
 
           <div class="section-bar">
-            <h3>📊 Kisko Kitna Vote Mila</h3>
+            <h3>📊 Votes by Candidate</h3>
             <div class="btn-group">
               <button id="btnExportResultsCsv" class="btn btn-primary btn-sm">⬇ Export Results CSV</button>
               <button id="btnResetVotesOnly" class="btn btn-danger-outline btn-sm">↺ Reset All Votes</button>
@@ -420,8 +420,8 @@
           <div id="resultsChartBox" class="results-list"></div>
 
           <div class="section-bar mt-16">
-            <h3>👥 Recent: Kaun Kisko Vote Diya</h3>
-            <button id="btnGotoAllVoterLog" class="link-btn">View Full List &amp; Filter →</button>
+            <h3>👥 Recent Votes (Who Voted For Whom)</h3>
+            <button id="btnGotoAllVoterLog" class="link-btn">View Full Log &amp; Filter →</button>
           </div>
           <div class="table-wrap">
             <table class="data-table">
@@ -429,7 +429,7 @@
                 <tr>
                   <th>Slip</th>
                   <th>Voter Name</th>
-                  <th>Kisko Vote Diya</th>
+                  <th>Voted For</th>
                   <th>Time</th>
                 </tr>
               </thead>
@@ -438,16 +438,16 @@
           </div>
         </div>
 
-        <!-- TAB 2: KAUN KISKO VOTE DIYA (FULL LOG) -->
+        <!-- TAB 2: VOTER LOG -->
         <div id="tabWhoVoted" class="tab-pane">
           <div class="section-bar">
             <div class="filter-bar">
-              <input type="text" id="logSearchInput" placeholder="Search voter name, note ya slip no..." />
+              <input type="text" id="logSearchInput" placeholder="Search voter name, note, or slip no..." />
               <select id="logCandidateFilter">
                 <option value="">All Candidates</option>
               </select>
             </div>
-            <button id="btnExportLogCsv" class="btn btn-primary btn-sm">⬇ Export Voter List CSV</button>
+            <button id="btnExportLogCsv" class="btn btn-primary btn-sm">⬇ Export Voter Log CSV</button>
           </div>
 
           <div class="table-wrap">
@@ -457,7 +457,7 @@
                   <th>Slip No</th>
                   <th>Voter Name</th>
                   <th>Mobile / Ward</th>
-                  <th>Kisko Vote Diya (Candidate)</th>
+                  <th>Voted For (Candidate)</th>
                   <th>Date &amp; Time</th>
                   <th>Action</th>
                 </tr>
@@ -467,10 +467,13 @@
           </div>
         </div>
 
-        <!-- TAB 3: CANDIDATES -->
+        <!-- TAB 3: CANDIDATES (ADD & EDIT) -->
         <div id="tabCandidates" class="tab-pane">
           <form id="addCandidateForm" class="sub-card">
-            <h4>+ Add New Candidate</h4>
+            <div class="section-bar" style="margin-bottom:8px;">
+              <h4 id="candFormHeading" style="margin:0;">+ Add New Candidate</h4>
+              <button type="button" id="btnCancelEditCand" class="btn btn-secondary btn-sm hidden">Cancel Edit</button>
+            </div>
             <div class="form-grid-4">
               <input type="text" id="newCandName" placeholder="Candidate Name" required />
               <input type="text" id="newCandParty" placeholder="Party / Group / Panel" required />
@@ -482,7 +485,7 @@
             </div>
             <div class="symbol-picker" id="symbolPicker"></div>
             <div class="btn-group mt-8">
-              <button type="submit" class="btn btn-primary btn-sm">Add Candidate</button>
+              <button type="submit" id="btnSubmitCandForm" class="btn btn-primary btn-sm">Add Candidate</button>
               <label class="switch-label">
                 <input type="checkbox" id="chkEnableNota" />
                 <span>Include <strong>NOTA</strong> (None of the Above)</span>
@@ -490,7 +493,8 @@
             </div>
           </form>
 
-          <div id="candidatesAdminList" class="cand-admin-list mt-16"></div>
+          <p class="muted small mt-16">Tip: Click <strong>Edit</strong> on any candidate card below to rename the candidate, change party, or update the symbol.</p>
+          <div id="candidatesAdminList" class="cand-admin-list mt-8"></div>
         </div>
 
         <!-- TAB 4: MASTER QR CODE -->
@@ -509,11 +513,10 @@
             <div class="sub-card">
               <h4>QR Code Payload Setting</h4>
               <p class="muted small">
-                Default booth code <code>EVM-VOTE-QR</code> camera aur USB scanner dono ke sath kaam karta hai.
-                Agar aap chahte hain ki phone ke normal camera se scan karne par direct website khule, to apna URL daalein (e.g. <code>http://192.168.1.5:8765/?vote=1</code>).
+                When hosted online (like Vercel), the QR automatically uses your live URL with <code>?vote=1</code> so any mobile phone camera opens straight to the Voter Name screen.
               </p>
               <label class="field-label">QR Code Text / URL</label>
-              <input type="text" id="setMasterQrValue" placeholder="EVM-VOTE-QR" />
+              <input type="text" id="setMasterQrValue" placeholder="https://your-site.vercel.app/?vote=1" />
               <div class="btn-group mt-8">
                 <button id="btnSaveMasterQr" class="btn btn-success btn-sm">Save QR Code</button>
                 <button id="btnUseCurrentUrlQr" class="btn btn-outline btn-sm">Use Current App URL</button>
@@ -538,7 +541,7 @@
               <input type="number" id="setAutoResetSec" min="0" max="60" value="15" />
               <label class="switch-label mt-8">
                 <input type="checkbox" id="setBlockDuplicateName" />
-                <span>Same Voter Name ko dobara vote dene se rokein</span>
+                <span>Block duplicate Voter Name from voting twice</span>
               </label>
             </div>
 
@@ -546,14 +549,14 @@
               <h4>🔊 Voice &amp; Sound Settings</h4>
               <label class="switch-label">
                 <input type="checkbox" id="setEnableBeep" checked />
-                <span>Play EVM Beep sound on vote click</span>
+                <span>Play EVM Beep sound on vote</span>
               </label>
               <label class="switch-label mt-8">
                 <input type="checkbox" id="setEnableVoice" checked />
                 <span>Play Voice Confirmation after vote</span>
               </label>
               <label class="field-label">Voice Message (<code>{name}</code> = voter name)</label>
-              <input type="text" id="setVoiceTemplate" value="Dear {name}, aapka vote confirm ho gaya" />
+              <input type="text" id="setVoiceTemplate" value="Dear {name}, your vote has been confirmed" />
               <label class="field-label">Voice Selection</label>
               <select id="setVoiceName"></select>
               <div class="form-grid-2 mt-8">
@@ -570,7 +573,7 @@
             </div>
 
             <div class="sub-card">
-              <h4>🖨️ Vote Paper / Thermal Printer</h4>
+              <h4>🖨️ Vote Slip / Thermal Printer</h4>
               <label class="field-label">Paper Width</label>
               <select id="setSlipWidth">
                 <option value="58">58mm Thermal Receipt Printer</option>
@@ -583,16 +586,16 @@
               </label>
               <label class="switch-label mt-8">
                 <input type="checkbox" id="setShowVoterOnSlip" checked />
-                <span>Print Voter Name on Vote Paper</span>
+                <span>Print Voter Name on Vote Slip</span>
               </label>
               <label class="field-label">Slip Footer Message</label>
-              <input type="text" id="setSlipFooter" value="Aapka vote surakshit roop se darj hua!" />
-              <button type="button" id="btnTestPrintSlip" class="btn btn-accent btn-sm mt-8">🖨️ Test Print Paper</button>
+              <input type="text" id="setSlipFooter" value="Thank you! Your vote is safely recorded." />
+              <button type="button" id="btnTestPrintSlip" class="btn btn-accent btn-sm mt-8">🖨️ Test Print Slip</button>
             </div>
 
             <div class="sub-card">
               <h4>💾 Backup &amp; Reset</h4>
-              <p class="muted small">Saara voting data browser ke <code>localStorage</code> me saved rehta hai.</p>
+              <p class="muted small">All voting data is saved in your browser's <code>localStorage</code>.</p>
               <div class="btn-group mt-8">
                 <button type="button" id="btnExportBackup" class="btn btn-outline btn-sm">⬇ Export JSON</button>
                 <label class="btn btn-outline btn-sm file-btn">
@@ -616,11 +619,11 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden no-print"></div>
 
-  <!-- PRINT AREA 1: THERMAL VOTE PAPER / VVPAT SLIP -->
+  <!-- PRINT AREA 1: THERMAL VOTE SLIP / VVPAT -->
   <section id="printSlipArea" class="print-only print-slip-area" aria-hidden="true">
     <div class="tslip">
       <div class="tslip-center tslip-bold tslip-title" id="psOrgTitle">QR VOTING MACHINE</div>
-      <div class="tslip-center tslip-small" id="psSubtitle">VOTE CONFIRMATION PAPER</div>
+      <div class="tslip-center tslip-small" id="psSubtitle">VOTE CONFIRMATION SLIP</div>
       <div class="tslip-line"></div>
       <div class="tslip-row"><span>Slip No:</span><strong id="psSlipNo">#0001</strong></div>
       <div class="tslip-row"><span>Date:</span><span id="psDate">--/--/----</span></div>
@@ -650,10 +653,10 @@
       <div class="poster-qr" id="posterQrBox"></div>
       <div class="poster-code" id="posterCodeText">EVM-VOTE-QR</div>
       <ol class="poster-steps">
-        <li>Ye QR Code scan karein</li>
-        <li>Apna <strong>Naam</strong> daalein aur <strong>OK</strong> karein</li>
-        <li>Candidate <strong>Mark</strong> karke <strong>Vote</strong> karein</li>
-        <li>Apna <strong>Vote Paper (Parchi)</strong> print lein</li>
+        <li>Scan this QR code with your phone or booth scanner</li>
+        <li>Enter your <strong>Name</strong> and click <strong>OK</strong></li>
+        <li><strong>Mark</strong> your candidate and click <strong>Cast Vote</strong></li>
+        <li>Print your <strong>Vote Confirmation Slip</strong></li>
       </ol>
     </div>
   </section>
