@@ -80,6 +80,7 @@
   let facingMode = 'environment';
   let lastScannedAt = 0;
   let uploadedCandImage = null;
+  let uploadedCandPhoto = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -288,6 +289,64 @@
       return `<img src="${cand.image}" alt="${escapeHtml(cand.name)}" />`;
     }
     return escapeHtml((cand && cand.symbol) || '🗳️');
+  }
+
+  function getInitials(name) {
+    const parts = String(name || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!parts.length) return '??';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function renderCandidatePhotoHtml(cand) {
+    if (cand && cand.photo) {
+      return `<img src="${cand.photo}" alt="${escapeHtml(cand.name)}" />`;
+    }
+    if (cand && cand.isNota) {
+      return `<div class="evm-photo-initials evm-photo-nota">—</div>`;
+    }
+    return `<div class="evm-photo-initials">${escapeHtml(getInitials(cand && cand.name))}</div>`;
+  }
+
+  function compressImageToDataUrl(file, maxSize = 220, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function updateCandPhotoPreview() {
+    const wrap = $('candPhotoPreviewWrap');
+    const img = $('candPhotoPreviewImg');
+    if (uploadedCandPhoto) {
+      img.src = uploadedCandPhoto;
+      wrap.classList.remove('hidden');
+    } else {
+      img.src = '';
+      wrap.classList.add('hidden');
+    }
   }
 
   function getAllBallotChoices() {
@@ -937,6 +996,7 @@
         <div class="real-evm-row ${c.isNota ? 'nota-evm-row' : ''}" data-cand-row="${escapeHtml(c.id)}">
           <div class="evm-paper-side">
             <div class="evm-sno">${c.serial}</div>
+            <div class="evm-photo-box">${renderCandidatePhotoHtml(c)}</div>
             <div class="evm-cand-block">
               <div class="evm-cand-name">${escapeHtml(c.name)}</div>
               <div class="evm-cand-party">${escapeHtml(c.party)}</div>
@@ -1007,6 +1067,7 @@
       party: cand.party,
       symbol: cand.symbol,
       image: cand.image || null,
+      photo: cand.photo || null,
       hash,
     };
 
@@ -1140,6 +1201,7 @@
     if (!cand) return;
     editingCandidateId = candId;
     uploadedCandImage = cand.image || null;
+    uploadedCandPhoto = cand.photo || null;
     $('candFormHeading').textContent = `✏️ Edit Candidate: ${cand.name}`;
     $('btnSubmitCandForm').textContent = 'Save Changes';
     $('btnSubmitCandForm').className = 'btn btn-success btn-sm';
@@ -1147,6 +1209,7 @@
     $('newCandName').value = cand.name;
     $('newCandParty').value = cand.party;
     $('newCandSymbol').value = cand.symbol || '🌟';
+    updateCandPhotoPreview();
     $('newCandName').focus();
     renderAdminCandidates();
   }
@@ -1154,6 +1217,7 @@
   function resetCandidateForm() {
     editingCandidateId = null;
     uploadedCandImage = null;
+    uploadedCandPhoto = null;
     $('candFormHeading').textContent = '+ Add New Candidate';
     $('btnSubmitCandForm').textContent = 'Add Candidate';
     $('btnSubmitCandForm').className = 'btn btn-primary btn-sm';
@@ -1161,6 +1225,7 @@
     $('newCandName').value = '';
     $('newCandParty').value = '';
     $('newCandSymbol').value = '🌟';
+    updateCandPhotoPreview();
     renderAdminCandidates();
   }
 
@@ -1242,7 +1307,7 @@
       wb.className = 'winner-banner';
       wb.innerHTML = `
         <div class="win-left">
-          <div class="win-trophy">🏆</div>
+          ${w.photo ? `<img src="${w.photo}" alt="${escapeHtml(w.name)}" class="win-photo" />` : `<div class="win-trophy">🏆</div>`}
           <div>
             <div class="win-tag">🏆 CURRENT WINNER</div>
             <div class="win-name">${renderSymbolHtml(w)} ${escapeHtml(w.name)}</div>
@@ -1392,6 +1457,7 @@
       .map(
         (c, i) => `
         <div class="cand-admin-card ${editingCandidateId === c.id ? 'editing-cand' : ''}">
+          <div class="cand-admin-photo">${renderCandidatePhotoHtml(c)}</div>
           <div class="cand-admin-sym">${renderSymbolHtml(c)}</div>
           <div class="cand-admin-info">
             <strong>#${i + 1} ${escapeHtml(c.name)}</strong>
@@ -1612,6 +1678,24 @@
     // Admin Candidates (Add & Edit)
     $('btnCancelEditCand').addEventListener('click', resetCandidateForm);
 
+    $('newCandPhoto').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        uploadedCandPhoto = await compressImageToDataUrl(f, 220, 0.84);
+        updateCandPhotoPreview();
+        showToast('Candidate photo loaded!');
+      } catch {
+        showToast('Could not read photo file.');
+      }
+      e.target.value = '';
+    });
+
+    $('btnRemoveCandPhoto').addEventListener('click', () => {
+      uploadedCandPhoto = null;
+      updateCandPhotoPreview();
+    });
+
     $('newCandImage').addEventListener('change', (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
@@ -1638,6 +1722,7 @@
           cand.party = party;
           cand.symbol = symbol;
           cand.image = uploadedCandImage;
+          cand.photo = uploadedCandPhoto;
 
           // Sync updated candidate details to existing vote records
           state.votes.forEach((v) => {
@@ -1646,6 +1731,7 @@
               v.party = party;
               v.symbol = symbol;
               v.image = uploadedCandImage;
+              v.photo = uploadedCandPhoto;
             }
           });
           showToast('✅ Candidate updated!');
@@ -1657,6 +1743,7 @@
           party,
           symbol,
           image: uploadedCandImage,
+          photo: uploadedCandPhoto,
         });
         showToast('✅ Candidate added!');
       }

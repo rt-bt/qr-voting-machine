@@ -256,6 +256,7 @@
         <div class="real-evm-colhead">
           <div class="colh-paper">
             <span class="colh-sno">S.No.</span>
+            <span class="colh-photo">Photo</span>
             <span class="colh-name">Candidate Name &amp; Group</span>
             <span class="colh-sym">Symbol</span>
           </div>
@@ -494,14 +495,25 @@
               <h4 id="candFormHeading" style="margin:0;">+ Add New Candidate</h4>
               <button type="button" id="btnCancelEditCand" class="btn btn-secondary btn-sm hidden">Cancel Edit</button>
             </div>
-            <div class="form-grid-4">
+            <div class="form-grid-cand">
               <input type="text" id="newCandName" placeholder="Candidate Name" required />
               <input type="text" id="newCandParty" placeholder="Party / Group / Panel" required />
               <input type="text" id="newCandSymbol" placeholder="Symbol (e.g. 🌻)" maxlength="4" value="🌟" />
+            </div>
+            <div class="cand-upload-bar mt-8">
+              <label class="btn btn-primary btn-sm file-btn">
+                📷 Upload Candidate Photo
+                <input type="file" id="newCandPhoto" accept="image/*" hidden />
+              </label>
               <label class="btn btn-outline btn-sm file-btn">
-                Upload Icon
+                Upload Symbol Icon
                 <input type="file" id="newCandImage" accept="image/*" hidden />
               </label>
+              <div id="candPhotoPreviewWrap" class="cand-photo-preview-row hidden">
+                <img id="candPhotoPreviewImg" src="" alt="Candidate photo preview" />
+                <span class="small muted">Photo ready</span>
+                <button type="button" id="btnRemoveCandPhoto" class="btn btn-danger-outline btn-sm">✕</button>
+              </div>
             </div>
             <div class="symbol-picker" id="symbolPicker"></div>
             <div class="btn-group mt-8">
@@ -513,7 +525,7 @@
             </div>
           </form>
 
-          <p class="muted small mt-16">Tip: Click <strong>Edit</strong> on any candidate card below to rename the candidate, change party, or update the symbol.</p>
+          <p class="muted small mt-16">Tip: Click <strong>Edit</strong> on any candidate card below to change their name, photo, party, or symbol.</p>
           <div id="candidatesAdminList" class="cand-admin-list mt-8"></div>
         </div>
 
