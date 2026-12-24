@@ -78,6 +78,56 @@
       <button id="btnCloseAlert" class="alert-close" aria-label="Close">✕</button>
     </div>
 
+    <!-- Hero Civic Graphic Banner (Step 1 only) -->
+    <div id="heroBanner" class="hero-civic-banner">
+      <div class="hero-left">
+        <div class="hero-logo-ring">
+          <img src="school-logo.jpg" alt="School Logo" />
+        </div>
+        <div>
+          <div class="hero-live-pill"><span class="live-dot"></span> DIGITAL SECRET BALLOT SYSTEM</div>
+          <h2 class="hero-title">Smart QR Electronic Voting Booth</h2>
+          <p class="hero-sub">Fast • Transparent • Secret Ballot • Instant Voice &amp; Print Receipt</p>
+        </div>
+      </div>
+      <div class="hero-graphic" aria-hidden="true">
+        <svg viewBox="0 0 180 120" width="168" height="112" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hBoxGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e3a8a"/>
+              <stop offset="100%" stop-color="#0f2557"/>
+            </linearGradient>
+            <linearGradient id="hSlotGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f97316"/>
+              <stop offset="50%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#22c55e"/>
+            </linearGradient>
+          </defs>
+          <!-- Subtle ambient circles -->
+          <circle cx="90" cy="64" r="50" fill="rgba(250,204,21,0.12)"/>
+          <circle cx="90" cy="64" r="38" fill="rgba(34,197,94,0.10)"/>
+          <!-- Floating ballot paper going into box -->
+          <g class="hero-float-paper">
+            <rect x="64" y="10" width="52" height="46" rx="5" fill="#ffffff" stroke="#f59e0b" stroke-width="2.5"/>
+            <line x1="74" y1="22" x2="106" y2="22" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+            <line x1="74" y1="31" x2="98" y2="31" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="90" cy="43" r="8" fill="#16a34a"/>
+            <path d="M86 43 l3 3 l5 -6" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          <!-- Ballot box base -->
+          <rect x="34" y="54" width="112" height="52" rx="10" fill="url(#hBoxGrad)" stroke="#facc15" stroke-width="2.5"/>
+          <rect x="52" y="50" width="76" height="8" rx="4" fill="#020617" stroke="#94a3b8" stroke-width="1"/>
+          <rect x="34" y="70" width="112" height="6" fill="url(#hSlotGrad)"/>
+          <text x="90" y="94" text-anchor="middle" fill="#fef08a" font-size="11" font-weight="800" font-family="sans-serif" letter-spacing="1.4">VOTE SECURE</text>
+          <!-- Decorative sparkles -->
+          <path d="M22 30 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 z" fill="#facc15" class="hero-sparkle"/>
+          <path d="M158 26 l1.8 4.2 l4.2 1.8 l-4.2 1.8 l-1.8 4.2 l-1.8 -4.2 l-4.2 -1.8 l4.2 -1.8 z" fill="#4ade80" class="hero-sparkle delay"/>
+          <circle cx="152" cy="96" r="4" fill="#fb923c" opacity="0.85"/>
+          <circle cx="24" cy="88" r="3.5" fill="#60a5fa" opacity="0.85"/>
+        </svg>
+      </div>
+    </div>
+
     <!-- STEP 1: Single Master QR Code + Scanner -->
     <section id="scanView" class="booth-grid">
       <!-- Left: The ONE Master QR Code -->
@@ -178,6 +228,21 @@
     <!-- STEP 2: Enter Voter Name Screen -->
     <section id="nameView" class="name-entry-section hidden">
       <div class="card name-entry-card">
+        <div class="name-card-graphic" aria-hidden="true">
+          <svg viewBox="0 0 96 68" width="92" height="66" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="6" width="88" height="56" rx="10" fill="#eff6ff" stroke="#0f2557" stroke-width="3"/>
+            <rect x="4" y="6" width="88" height="14" rx="10" fill="#0f2557"/>
+            <rect x="4" y="14" width="88" height="6" fill="#0f2557"/>
+            <rect x="4" y="20" width="88" height="3" fill="#f59e0b"/>
+            <circle cx="26" cy="40" r="10" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2"/>
+            <path d="M14 57 c2 -7 22 -7 24 0" fill="#93c5fd"/>
+            <line x1="44" y1="34" x2="80" y2="34" stroke="#0f2557" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="44" y1="44" x2="72" y2="44" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+            <line x1="44" y1="53" x2="62" y2="53" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="80" cy="52" r="9" fill="#16a34a" stroke="#fff" stroke-width="2"/>
+            <path d="M76 52 l2.8 2.8 l5.2 -5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <div class="qr-ok-pill">✅ QR CODE SCANNED SUCCESSFULLY</div>
         <h2>Enter Voter Name</h2>
         <p class="muted">Type your full name and click <strong>OK</strong> to view the candidate list</p>
@@ -326,6 +391,13 @@
 
         <!-- Right: Confirmation, Voice & Print Controls -->
         <div class="card receipt-actions-card">
+          <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+          <div class="confirm-ring-wrap" aria-hidden="true">
+            <svg class="confirm-ring-svg" viewBox="0 0 64 64" width="64" height="64">
+              <circle class="cr-circle" cx="32" cy="32" r="28" fill="#f0fdf4" stroke="#16a34a" stroke-width="4"/>
+              <path class="cr-check" d="M20 33 l8 8 l17 -18" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
           <div class="confirmed-badge">✅ VOTE CONFIRMED!</div>
           <h2 id="rcptHeading">Thank you, Prashant Kulkarni!</h2>
           <p class="muted" id="rcptSubtext">Your vote has been securely recorded.</p>

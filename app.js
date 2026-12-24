@@ -591,6 +591,7 @@
     resetTimerId = null;
 
     $('scanView').classList.toggle('hidden', stepNum !== 1);
+    if ($('heroBanner')) $('heroBanner').classList.toggle('hidden', stepNum !== 1);
     $('nameView').classList.toggle('hidden', stepNum !== 2);
     $('ballotView').classList.toggle('hidden', stepNum !== 3);
     $('receiptView').classList.toggle('hidden', stepNum !== 4);
@@ -1092,6 +1093,7 @@
       if (lastVoteRecord !== record) return;
       populateReceiptScreen(record);
       showStep(4);
+      launchConfetti();
 
       const wrap = $('vvpatPaperWrap');
       wrap.classList.add('hidden');
@@ -1107,6 +1109,24 @@
       }
       startResetTimerIfEnabled();
     }, 1150);
+  }
+
+  function launchConfetti() {
+    const layer = $('confettiLayer');
+    if (!layer) return;
+    layer.innerHTML = '';
+    const colors = ['#f97316', '#facc15', '#16a34a', '#2563eb', '#dc2626', '#8b5cf6'];
+    for (let i = 0; i < 24; i++) {
+      const p = document.createElement('span');
+      p.className = 'confetti-piece';
+      p.style.left = `${Math.random() * 96}%`;
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = `${Math.random() * 0.45}s`;
+      p.style.animationDuration = `${1.9 + Math.random() * 1.1}s`;
+      p.style.transform = `rotate(${Math.random() * 360}deg)`;
+      layer.appendChild(p);
+    }
+    setTimeout(() => { layer.innerHTML = ''; }, 3500);
   }
 
   function populateReceiptScreen(rec) {
