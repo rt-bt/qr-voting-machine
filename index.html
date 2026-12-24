@@ -475,7 +475,10 @@
           <h2>⚙ Admin Control Panel</h2>
           <p class="muted small">Winner, vote counts, voter log, editable candidates, Master QR &amp; settings</p>
         </div>
-        <button id="btnCloseAdmin" class="btn btn-secondary btn-sm">✕ Close</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btnJumpChangePassword" class="btn btn-outline-light btn-sm">🔐 Change Password</button>
+          <button id="btnCloseAdmin" class="btn btn-secondary btn-sm">✕ Close</button>
+        </div>
       </div>
 
       <div class="admin-tabs" role="tablist">
@@ -647,8 +650,6 @@
               <input type="text" id="setElectionTitle" />
               <label class="field-label">Subtitle</label>
               <input type="text" id="setElectionSubtitle" />
-              <label class="field-label">Admin Password</label>
-              <input type="password" id="setAdminPin" maxlength="32" placeholder="Enter new password" autocomplete="new-password" />
               <label class="field-label">Auto-Return to QR after Vote (seconds, 0 = Manual)</label>
               <input type="number" id="setAutoResetSec" min="0" max="60" value="15" />
               <label class="switch-label mt-8">
@@ -733,6 +734,23 @@
               <label class="field-label">Slip Footer Message</label>
               <input type="text" id="setSlipFooter" value="Thank you! Your vote is safely recorded." />
               <button type="button" id="btnTestPrintSlip" class="btn btn-accent btn-sm mt-8">🖨️ Test Print Slip</button>
+            </div>
+
+            <div class="sub-card" id="changePasswordCard">
+              <h4>🔐 Change Admin Password</h4>
+              <p class="muted small">Enter your current password to set a new Admin Panel password (4–32 characters).</p>
+              <label class="field-label" for="cpCurrent">Current Password</label>
+              <input type="password" id="cpCurrent" maxlength="32" placeholder="Enter current password" autocomplete="current-password" />
+              <label class="field-label" for="cpNew">New Password</label>
+              <input type="password" id="cpNew" maxlength="32" placeholder="Enter new password (letters, digits, @#$)" autocomplete="new-password" />
+              <label class="field-label" for="cpConfirm">Confirm New Password</label>
+              <input type="password" id="cpConfirm" maxlength="32" placeholder="Re-enter new password" autocomplete="new-password" />
+              <label class="switch-label mt-8">
+                <input type="checkbox" id="chkShowPasswords" />
+                <span class="small">Show passwords</span>
+              </label>
+              <p id="cpMsg" class="small" style="margin:6px 0 0;font-weight:700;"></p>
+              <button type="button" id="btnUpdateAdminPassword" class="btn btn-primary btn-sm mt-8">🔐 Update Password</button>
             </div>
 
             <div class="sub-card">

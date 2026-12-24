@@ -1960,7 +1960,6 @@
     $('setDisplayLang').value = s.displayLang || 'en';
     $('setElectionTitle').value = s.electionTitle;
     $('setElectionSubtitle').value = s.electionSubtitle;
-    $('setAdminPin').value = s.adminPin;
     $('setAutoResetSec').value = s.autoResetSec;
     $('setBlockDuplicateName').checked = !!s.blockDuplicateName;
 
@@ -1985,7 +1984,6 @@
     s.displayLang = $('setDisplayLang').value || 'en';
     s.electionTitle = $('setElectionTitle').value.trim() || 'QR Electronic Voting Machine';
     s.electionSubtitle = $('setElectionSubtitle').value.trim() || 'Single QR Scan • Mark & Vote • Print Vote Slip • Voice';
-    s.adminPin = $('setAdminPin').value.trim() || 'Uhtme@0808';
     s.autoResetSec = Math.min(60, Math.max(0, Number($('setAutoResetSec').value) || 0));
     s.blockDuplicateName = $('setBlockDuplicateName').checked;
 
@@ -2340,6 +2338,53 @@
     $('btnRemoveCustomVoice').addEventListener('click', async () => {
       await clearCustomAudioBlob();
       showToast('Custom voice removed. Using browser voice.');
+    });
+
+    // Admin Password Change shortcut & form handler
+    $('btnJumpChangePassword').addEventListener('click', () => {
+      switchAdminTab('tabSettings');
+      const card = $('changePasswordCard');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => $('cpCurrent').focus(), 200);
+    });
+
+    $('chkShowPasswords').addEventListener('change', (e) => {
+      const type = e.target.checked ? 'text' : 'password';
+      $('cpCurrent').type = type;
+      $('cpNew').type = type;
+      $('cpConfirm').type = type;
+    });
+
+    $('btnUpdateAdminPassword').addEventListener('click', () => {
+      const cur = $('cpCurrent').value.trim();
+      const next = $('cpNew').value.trim();
+      const conf = $('cpConfirm').value.trim();
+      const msgEl = $('cpMsg');
+
+      if (cur !== String(state.settings.adminPin)) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = '❌ Current password is incorrect.';
+        playErrorBuzz();
+        return;
+      }
+      if (next.length < 4) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = '❌ New password must be at least 4 characters.';
+        return;
+      }
+      if (next !== conf) {
+        msgEl.style.color = '#dc2626';
+        msgEl.textContent = '❌ New password and confirmation do not match.';
+        return;
+      }
+      state.settings.adminPin = next;
+      saveState();
+      $('cpCurrent').value = '';
+      $('cpNew').value = '';
+      $('cpConfirm').value = '';
+      msgEl.style.color = '#15803d';
+      msgEl.textContent = '✅ Admin password updated successfully!';
+      showToast('✅ Admin password updated!');
     });
 
     // Settings tab
