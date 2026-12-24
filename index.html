@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Voting Machine — Single QR, Mark &amp; Vote, Print &amp; Winner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="print-slip-58">
+  <!-- Top Civic Tricolor Ribbon -->
+  <div class="tricolor-bar" aria-hidden="true"></div>
+
+  <!-- Main Header -->
+  <header class="app-header no-print">
+    <div class="header-brand">
+      <div class="brand-emblem" aria-hidden="true">🗳️</div>
+      <div>
+        <h1 id="headerElectionTitle">QR Electronic Voting Machine</h1>
+        <p id="headerElectionSubtitle" class="header-sub">Single QR Scan • Mark &amp; Vote • Print Vote Paper • Voice</p>
+      </div>
+    </div>
+
+    <div class="header-stats">
+      <div class="stat-pill" title="Total votes cast so far">
+        <span class="dot dot-green"></span>
+        <span>Total Votes: <strong id="headerTotalVotes">0</strong></span>
+      </div>
+      <div class="stat-pill hide-mobile" id="headerClock">--:--:--</div>
+    </div>
+
+    <div class="header-actions">
+      <button id="btnToggleSound" class="icon-btn" title="Voice &amp; Beep ON/OFF" aria-label="Toggle Sound">
+        <span id="soundIcon">🔊</span>
+      </button>
+      <button id="btnFullscreen" class="icon-btn" title="Fullscreen Mode" aria-label="Fullscreen">
+        ⛶
+      </button>
+      <button id="btnOpenAdmin" class="btn btn-accent btn-sm">
+        ⚙ Admin Panel
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Booth Container -->
+  <main class="booth-main no-print">
+    <!-- Step Progress Indicator -->
+    <div class="step-strip">
+      <div class="step-item active" id="stepInd1">
+        <span class="step-num">1</span>
+        <span class="step-label">Scan QR Code</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step-item" id="stepInd2">
+        <span class="step-num">2</span>
+        <span class="step-label">Enter Name</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step-item" id="stepInd3">
+        <span class="step-num">3</span>
+        <span class="step-label">Mark &amp; Vote</span>
+      </div>
+      <div class="step-line"></div>
+      <div class="step-item" id="stepInd4">
+        <span class="step-num">4</span>
+        <span class="step-label">Print Vote Paper</span>
+      </div>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="boothAlert" class="booth-alert hidden" role="alert">
+      <span id="boothAlertIcon" class="alert-icon">⚠️</span>
+      <div class="alert-body">
+        <strong id="boothAlertTitle">Notice</strong>
+        <p id="boothAlertText"></p>
+      </div>
+      <button id="btnCloseAlert" class="alert-close" aria-label="Close">✕</button>
+    </div>
+
+    <!-- STEP 1: Single Master QR Code + Scanner -->
+    <section id="scanView" class="booth-grid">
+      <!-- Left: The ONE Master QR Code -->
+      <div class="card master-qr-card">
+        <div class="card-head">
+          <div>
+            <h2>Master Voting QR Code</h2>
+            <p class="muted">Is QR code ko scan karte hi Voter ka naam dalne ka option khulega</p>
+          </div>
+          <span class="badge badge-green">Active</span>
+        </div>
+
+        <div class="master-qr-display">
+          <div class="master-qr-frame">
+            <div id="masterQrMainBox" class="master-qr-svg"></div>
+            <div class="master-qr-code-text" id="masterQrCodeLabel">EVM-VOTE-QR</div>
+          </div>
+          <p class="master-qr-hint">
+            Is ek QR code ko download/print karke booth par laga dein, ya seedhe scanner se scan karein.
+          </p>
+        </div>
+
+        <div class="master-qr-actions">
+          <button id="btnStartVotingNow" class="btn btn-success btn-lg">
+            ▶ QR Scan Complete — Enter Name →
+          </button>
+          <div class="btn-group-center">
+            <button id="btnDownloadMasterQr" class="btn btn-outline btn-sm">⬇ Download QR PNG</button>
+            <button id="btnPrintMasterPoster" class="btn btn-outline btn-sm">🖨️ Print QR Poster (A4)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Camera / USB / Photo QR Scanner -->
+      <div class="card scanner-card">
+        <div class="card-head">
+          <div>
+            <h2>QR Code Scan Karein</h2>
+            <p class="muted">Webcam, Phone Camera, USB Scanner ya QR Photo se scan karein</p>
+          </div>
+          <span class="badge badge-navy" id="scannerStatusBadge">Ready</span>
+        </div>
+
+        <div class="camera-stage">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <canvas id="cameraCanvas" class="hidden"></canvas>
+          <div class="scan-overlay" id="scanOverlay">
+            <div class="scan-frame">
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
+              <div class="scan-laser" id="scanLaser"></div>
+            </div>
+            <p class="scan-hint" id="cameraHint">Camera band hai — "Start Camera" dabayein</p>
+          </div>
+          <div class="scan-placeholder" id="cameraPlaceholder">
+            <div class="ph-icon">📷</div>
+            <h3>Scan Master QR</h3>
+            <p>Master QR Code ko camera ke samne rakhte hi Voter Name box khul jayega.</p>
+            <p class="ph-note">USB QR Scanner gun seedhe kaam karta hai — bas QR scan karein!</p>
+          </div>
+        </div>
+
+        <div class="scanner-controls">
+          <button id="btnStartCamera" class="btn btn-primary">
+            📷 Start Camera
+          </button>
+          <button id="btnStopCamera" class="btn btn-secondary hidden">
+            ⏹ Stop Camera
+          </button>
+          <button id="btnSwitchCamera" class="btn btn-secondary hidden">
+            🔄 Switch Camera
+          </button>
+          <label class="btn btn-outline file-btn">
+            📁 QR Photo Upload
+            <input type="file" id="qrImageInput" accept="image/*" hidden />
+          </label>
+        </div>
+
+        <form id="manualQrForm" class="manual-input-row" autocomplete="off">
+          <div class="input-with-icon">
+            <span class="in-icon">⌨️</span>
+            <input
+              type="text"
+              id="manualQrInput"
+              placeholder="USB QR Scanner input ya Master Code (EVM-VOTE-QR)"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">Verify QR</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- STEP 2: Enter Voter Name Screen -->
+    <section id="nameView" class="name-entry-section hidden">
+      <div class="card name-entry-card">
+        <div class="qr-ok-pill">✅ QR CODE SCANNED SUCCESSFULLY</div>
+        <h2>Voter Ka Naam Daalein</h2>
+        <p class="muted">Apna poora naam likhkar <strong>OK</strong> dabayein — uske baad Candidate List khulegi</p>
+
+        <form id="voterNameForm" class="name-form" autocomplete="off">
+          <label class="field-label" for="voterNameInput">Voter Name *</label>
+          <input
+            type="text"
+            id="voterNameInput"
+            class="big-input"
+            placeholder="Jaise: Rahul Sharma"
+            maxlength="60"
+            required
+          />
+
+          <label class="field-label" for="voterNoteInput">Mobile / Roll No / Ward (Optional)</label>
+          <input
+            type="text"
+            id="voterNoteInput"
+            placeholder="Optional (e.g. Ward 2 / 98765XXXXX)"
+            maxlength="40"
+          />
+
+          <div id="nameErrorMsg" class="error-text hidden"></div>
+
+          <div class="name-form-actions">
+            <button type="button" id="btnBackToScan" class="btn btn-secondary">
+              ← Back to QR
+            </button>
+            <button type="submit" class="btn btn-success btn-lg">
+              ✅ OK — Candidate List Dekhein →
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- STEP 3: Candidate List (Mark & Vote) -->
+    <section id="ballotView" class="evm-layout hidden">
+      <div class="verified-banner">
+        <div class="vb-left">
+          <span class="vb-avatar">👤</span>
+          <div>
+            <div class="vb-tag">✅ VOTER READY</div>
+            <div class="vb-name" id="activeVoterName">Rahul Sharma</div>
+            <div class="vb-meta" id="activeVoterMeta">Apna pasandida candidate mark karke neeche Vote button dabayein</div>
+          </div>
+        </div>
+        <button id="btnCancelBallot" class="btn btn-outline-light btn-sm">
+          ✕ Cancel
+        </button>
+      </div>
+
+      <div class="evm-bu evm-bu-wide" aria-label="Candidate Ballot List">
+        <div class="evm-bu-top">
+          <div class="evm-bu-title">
+            <span class="evm-hi">मतपत्र सूची</span>
+            <span class="evm-en">CANDIDATE LIST — MARK &amp; VOTE</span>
+          </div>
+          <div class="evm-ready-box">
+            <span class="ready-label">READY</span>
+            <span class="led led-green on"></span>
+          </div>
+        </div>
+
+        <div class="evm-bu-note">
+          Step 1: Candidate ke samne click karke <strong>✓ MARK</strong> karein &nbsp;•&nbsp;
+          Step 2: Neeche <strong>VOTE KAREIN</strong> button dabayein
+        </div>
+
+        <!-- Candidate rows injected by JS -->
+        <div id="ballotRowsContainer" class="ballot-rows"></div>
+
+        <!-- Bottom Submit Vote Bar -->
+        <div class="ballot-submit-bar">
+          <div class="selected-summary" id="selectedSummary">
+            <span class="muted-light">Abhi koi candidate mark nahi kiya gaya hai.</span>
+          </div>
+          <button id="btnCastVote" class="btn btn-success btn-vote-submit" disabled>
+            🗳️ Vote Karein →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: VVPAT Vote Paper + Voice + Print -->
+    <section id="receiptView" class="receipt-layout hidden">
+      <div class="receipt-grid">
+        <!-- Left: Animated VVPAT Vote Paper -->
+        <div class="vvpat-unit">
+          <div class="vvpat-top">
+            <div class="vvpat-title">
+              <span class="evm-hi">मतपत्र पर्ची</span>
+              <span class="evm-en">VOTE PAPER / VVPAT SLIP</span>
+            </div>
+            <div class="vvpat-status-dot">
+              <span class="led led-amber on"></span>
+              <span id="vvpatStatusLabel">PRINTED</span>
+            </div>
+          </div>
+
+          <div class="vvpat-window">
+            <div class="vvpat-slot-bar" aria-hidden="true"></div>
+            <div id="vvpatPaperWrap" class="vvpat-paper-wrap">
+              <div class="vvpat-paper" id="vvpatPaper">
+                <div class="paper-perf"></div>
+                <div class="paper-head">
+                  <div class="paper-org" id="vpOrgTitle">QR VOTING MACHINE</div>
+                  <div class="paper-sub">VOTE CONFIRMATION PAPER</div>
+                </div>
+                <div class="paper-divider"></div>
+                <div class="paper-row"><span>Slip No:</span><strong id="vpSlipNo">#0001</strong></div>
+                <div class="paper-row"><span>Date/Time:</span><strong id="vpTime">--:--</strong></div>
+                <div class="paper-row" id="vpVoterRow"><span>Voter:</span><strong id="vpVoterName">-</strong></div>
+                <div class="paper-divider"></div>
+                <div class="paper-symbol-box">
+                  <div class="paper-symbol" id="vpSymbol">☀️</div>
+                  <div class="paper-cand" id="vpCandName">Candidate Name</div>
+                  <div class="paper-party" id="vpPartyName">Party Name</div>
+                </div>
+                <div class="paper-divider"></div>
+                <div class="paper-qr" id="vpQrBox"></div>
+                <div class="paper-hash" id="vpHash">REF: ----</div>
+                <div class="paper-foot" id="vpFooter">Thank you for voting!</div>
+                <div class="paper-perf"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Confirmation, Voice & Print Controls -->
+        <div class="card receipt-actions-card">
+          <div class="confirmed-badge">✅ VOTE CONFIRMED!</div>
+          <h2 id="rcptHeading">Dhanyavaad, Rahul Sharma!</h2>
+          <p class="muted" id="rcptSubtext">Aapka vote safaltapoorvak darj ho gaya hai.</p>
+
+          <div class="voice-banner voice-banner-light" id="voiceBanner">
+            <div class="voice-waves" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="voice-text-box">
+              <div class="voice-label">VOICE ANNOUNCEMENT</div>
+              <div class="voice-msg" id="voiceMsgText">Dear Rahul Sharma, aapka vote confirm ho gaya</div>
+            </div>
+          </div>
+
+          <div class="rcpt-summary-box">
+            <div class="rs-row"><span>Slip No</span><strong id="rsSlipNo">#0001</strong></div>
+            <div class="rs-row"><span>Voter Name</span><strong id="rsVoterName">-</strong></div>
+            <div class="rs-row"><span>Voted For</span><strong id="rsCandidateName">-</strong></div>
+            <div class="rs-row"><span>Reference ID</span><code id="rsHash">-</code></div>
+          </div>
+
+          <div class="rcpt-btn-stack">
+            <button id="btnPrintSlip" class="btn btn-accent btn-lg">
+              🖨️ Print Vote Paper • <span id="btnPrinterSizeLbl">58mm</span>
+            </button>
+            <div class="rcpt-btn-row">
+              <button id="btnReplayVoice" class="btn btn-outline">
+                🔊 Replay Voice
+              </button>
+              <button id="btnNextVoter" class="btn btn-success">
+                Next Voter <span id="resetCountdownTag"></span> →
+              </button>
+            </div>
+          </div>
+
+          <div id="countdownWrap" class="countdown-bar-wrap countdown-light hidden">
+            <div class="countdown-bar" id="countdownBar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Admin PIN Modal -->
+  <div id="adminPinModal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="adminPinBackdrop"></div>
+    <div class="modal-card modal-xs">
+      <h3>🔒 Admin Access</h3>
+      <p class="muted small">Admin Panel kholne ke liye PIN daalein (Default: <strong>1234</strong>)</p>
+      <form id="adminPinForm">
+        <input type="password" id="adminPinInput" class="pin-input" maxlength="8" placeholder="••••" inputmode="numeric" />
+        <p id="adminPinError" class="error-text hidden">Galat PIN! Dobara koshish karein.</p>
+        <div class="modal-footer">
+          <button type="button" id="btnCancelPin" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Panel Modal -->
+  <div id="adminModal" class="modal hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="adminModalBackdrop"></div>
+    <div class="modal-card modal-xl">
+      <div class="admin-head">
+        <div>
+          <h2>⚙ Admin Control Panel</h2>
+          <p class="muted small">Winner, Kisko Kitna Vote Mila, Kaun Kisko Vote Diya, Candidates &amp; Settings</p>
+        </div>
+        <button id="btnCloseAdmin" class="btn btn-secondary btn-sm">✕ Close</button>
+      </div>
+
+      <div class="admin-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tabResults">🏆 Winner &amp; Results</button>
+        <button class="tab-btn" data-tab="tabWhoVoted">👥 Kaun Kisko Vote Diya</button>
+        <button class="tab-btn" data-tab="tabCandidates">🧑 Candidates</button>
+        <button class="tab-btn" data-tab="tabMasterQr">🎫 Master QR Code</button>
+        <button class="tab-btn" data-tab="tabSettings">🔊 Voice &amp; Printer</button>
+      </div>
+
+      <div class="admin-body">
+        <!-- TAB 1: WINNER & RESULTS -->
+        <div id="tabResults" class="tab-pane active">
+          <!-- Winner Announcement Card -->
+          <div id="winnerBannerBox" class="winner-banner"></div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-green">
+              <div class="kpi-label">Total Votes Cast</div>
+              <div class="kpi-value" id="kpiTotalVotes">0</div>
+            </div>
+            <div class="kpi-card kpi-navy">
+              <div class="kpi-label">Total Candidates</div>
+              <div class="kpi-value" id="kpiTotalCands">0</div>
+            </div>
+            <div class="kpi-card kpi-amber">
+              <div class="kpi-label">Top Candidate Votes</div>
+              <div class="kpi-value" id="kpiTopVotes">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Lead Margin</div>
+              <div class="kpi-value" id="kpiLeadMargin">0</div>
+            </div>
+          </div>
+
+          <div class="section-bar">
+            <h3>📊 Kisko Kitna Vote Mila</h3>
+            <div class="btn-group">
+              <button id="btnExportResultsCsv" class="btn btn-primary btn-sm">⬇ Export Results CSV</button>
+              <button id="btnResetVotesOnly" class="btn btn-danger-outline btn-sm">↺ Reset All Votes</button>
+            </div>
+          </div>
+          <div id="resultsChartBox" class="results-list"></div>
+
+          <div class="section-bar mt-16">
+            <h3>👥 Recent: Kaun Kisko Vote Diya</h3>
+            <button id="btnGotoAllVoterLog" class="link-btn">View Full List &amp; Filter →</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Slip</th>
+                  <th>Voter Name</th>
+                  <th>Kisko Vote Diya</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="recentVotesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: KAUN KISKO VOTE DIYA (FULL LOG) -->
+        <div id="tabWhoVoted" class="tab-pane">
+          <div class="section-bar">
+            <div class="filter-bar">
+              <input type="text" id="logSearchInput" placeholder="Search voter name, note ya slip no..." />
+              <select id="logCandidateFilter">
+                <option value="">All Candidates</option>
+              </select>
+            </div>
+            <button id="btnExportLogCsv" class="btn btn-primary btn-sm">⬇ Export Voter List CSV</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Slip No</th>
+                  <th>Voter Name</th>
+                  <th>Mobile / Ward</th>
+                  <th>Kisko Vote Diya (Candidate)</th>
+                  <th>Date &amp; Time</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: CANDIDATES -->
+        <div id="tabCandidates" class="tab-pane">
+          <form id="addCandidateForm" class="sub-card">
+            <h4>+ Add New Candidate</h4>
+            <div class="form-grid-4">
+              <input type="text" id="newCandName" placeholder="Candidate Name" required />
+              <input type="text" id="newCandParty" placeholder="Party / Group / Panel" required />
+              <input type="text" id="newCandSymbol" placeholder="Symbol (e.g. 🌻)" maxlength="4" value="🌟" />
+              <label class="btn btn-outline btn-sm file-btn">
+                Upload Icon
+                <input type="file" id="newCandImage" accept="image/*" hidden />
+              </label>
+            </div>
+            <div class="symbol-picker" id="symbolPicker"></div>
+            <div class="btn-group mt-8">
+              <button type="submit" class="btn btn-primary btn-sm">Add Candidate</button>
+              <label class="switch-label">
+                <input type="checkbox" id="chkEnableNota" />
+                <span>Include <strong>NOTA</strong> (None of the Above)</span>
+              </label>
+            </div>
+          </form>
+
+          <div id="candidatesAdminList" class="cand-admin-list mt-16"></div>
+        </div>
+
+        <!-- TAB 4: MASTER QR CODE -->
+        <div id="tabMasterQr" class="tab-pane">
+          <div class="two-col-form">
+            <div class="sub-card" style="text-align:center;">
+              <h4>Master Voting QR Code</h4>
+              <div id="adminMasterQrPreview" class="admin-qr-preview"></div>
+              <div class="small muted mt-8"><strong id="adminMasterQrText">EVM-VOTE-QR</strong></div>
+              <div class="btn-group-center mt-8">
+                <button id="btnAdminDlMasterQr" class="btn btn-primary btn-sm">⬇ Download PNG</button>
+                <button id="btnAdminPrintMasterPoster" class="btn btn-accent btn-sm">🖨️ Print A4 Poster</button>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <h4>QR Code Payload Setting</h4>
+              <p class="muted small">
+                Default booth code <code>EVM-VOTE-QR</code> camera aur USB scanner dono ke sath kaam karta hai.
+                Agar aap chahte hain ki phone ke normal camera se scan karne par direct website khule, to apna URL daalein (e.g. <code>http://192.168.1.5:8765/?vote=1</code>).
+              </p>
+              <label class="field-label">QR Code Text / URL</label>
+              <input type="text" id="setMasterQrValue" placeholder="EVM-VOTE-QR" />
+              <div class="btn-group mt-8">
+                <button id="btnSaveMasterQr" class="btn btn-success btn-sm">Save QR Code</button>
+                <button id="btnUseCurrentUrlQr" class="btn btn-outline btn-sm">Use Current App URL</button>
+                <button id="btnResetDefaultQr" class="btn btn-outline btn-sm">Reset Default</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: VOICE, PRINTER & SETTINGS -->
+        <div id="tabSettings" class="tab-pane">
+          <div class="settings-grid">
+            <div class="sub-card">
+              <h4>🏛️ Election &amp; Rules</h4>
+              <label class="field-label">Election Title</label>
+              <input type="text" id="setElectionTitle" />
+              <label class="field-label">Subtitle</label>
+              <input type="text" id="setElectionSubtitle" />
+              <label class="field-label">Admin PIN</label>
+              <input type="text" id="setAdminPin" maxlength="8" />
+              <label class="field-label">Auto-Return to QR after Vote (seconds, 0 = Manual)</label>
+              <input type="number" id="setAutoResetSec" min="0" max="60" value="15" />
+              <label class="switch-label mt-8">
+                <input type="checkbox" id="setBlockDuplicateName" />
+                <span>Same Voter Name ko dobara vote dene se rokein</span>
+              </label>
+            </div>
+
+            <div class="sub-card">
+              <h4>🔊 Voice &amp; Sound Settings</h4>
+              <label class="switch-label">
+                <input type="checkbox" id="setEnableBeep" checked />
+                <span>Play EVM Beep sound on vote click</span>
+              </label>
+              <label class="switch-label mt-8">
+                <input type="checkbox" id="setEnableVoice" checked />
+                <span>Play Voice Confirmation after vote</span>
+              </label>
+              <label class="field-label">Voice Message (<code>{name}</code> = voter name)</label>
+              <input type="text" id="setVoiceTemplate" value="Dear {name}, aapka vote confirm ho gaya" />
+              <label class="field-label">Voice Selection</label>
+              <select id="setVoiceName"></select>
+              <div class="form-grid-2 mt-8">
+                <div>
+                  <label class="field-label">Speed: <span id="lblVoiceRate">0.95</span></label>
+                  <input type="range" id="setVoiceRate" min="0.7" max="1.3" step="0.05" value="0.95" />
+                </div>
+                <div>
+                  <label class="field-label">Pitch: <span id="lblVoicePitch">1.0</span></label>
+                  <input type="range" id="setVoicePitch" min="0.7" max="1.3" step="0.05" value="1.0" />
+                </div>
+              </div>
+              <button type="button" id="btnTestVoice" class="btn btn-primary btn-sm mt-8">🔊 Test Voice</button>
+            </div>
+
+            <div class="sub-card">
+              <h4>🖨️ Vote Paper / Thermal Printer</h4>
+              <label class="field-label">Paper Width</label>
+              <select id="setSlipWidth">
+                <option value="58">58mm Thermal Receipt Printer</option>
+                <option value="80">80mm Thermal Receipt Printer</option>
+                <option value="a4">Standard A4 / Normal Printer</option>
+              </select>
+              <label class="switch-label mt-8">
+                <input type="checkbox" id="setAutoPrint" />
+                <span>Auto-open Print Dialog immediately after Vote</span>
+              </label>
+              <label class="switch-label mt-8">
+                <input type="checkbox" id="setShowVoterOnSlip" checked />
+                <span>Print Voter Name on Vote Paper</span>
+              </label>
+              <label class="field-label">Slip Footer Message</label>
+              <input type="text" id="setSlipFooter" value="Aapka vote surakshit roop se darj hua!" />
+              <button type="button" id="btnTestPrintSlip" class="btn btn-accent btn-sm mt-8">🖨️ Test Print Paper</button>
+            </div>
+
+            <div class="sub-card">
+              <h4>💾 Backup &amp; Reset</h4>
+              <p class="muted small">Saara voting data browser ke <code>localStorage</code> me saved rehta hai.</p>
+              <div class="btn-group mt-8">
+                <button type="button" id="btnExportBackup" class="btn btn-outline btn-sm">⬇ Export JSON</button>
+                <label class="btn btn-outline btn-sm file-btn">
+                  ⬆ Restore JSON
+                  <input type="file" id="importBackupInput" accept=".json" hidden />
+                </label>
+              </div>
+              <div class="divider"></div>
+              <button type="button" id="btnFactoryReset" class="btn btn-danger-outline btn-sm">⚠️ Reset Everything</button>
+            </div>
+          </div>
+
+          <div class="settings-save-bar">
+            <button id="btnSaveSettings" class="btn btn-success">💾 Save All Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden no-print"></div>
+
+  <!-- PRINT AREA 1: THERMAL VOTE PAPER / VVPAT SLIP -->
+  <section id="printSlipArea" class="print-only print-slip-area" aria-hidden="true">
+    <div class="tslip">
+      <div class="tslip-center tslip-bold tslip-title" id="psOrgTitle">QR VOTING MACHINE</div>
+      <div class="tslip-center tslip-small" id="psSubtitle">VOTE CONFIRMATION PAPER</div>
+      <div class="tslip-line"></div>
+      <div class="tslip-row"><span>Slip No:</span><strong id="psSlipNo">#0001</strong></div>
+      <div class="tslip-row"><span>Date:</span><span id="psDate">--/--/----</span></div>
+      <div class="tslip-row"><span>Time:</span><span id="psTime">--:--:--</span></div>
+      <div id="psVoterBlock">
+        <div class="tslip-row"><span>Voter:</span><strong id="psVoterName">-</strong></div>
+        <div class="tslip-row" id="psVoterNoteRow"><span>Detail:</span><span id="psVoterNote">-</span></div>
+      </div>
+      <div class="tslip-line"></div>
+      <div class="tslip-center tslip-symbol" id="psSymbol">☀️</div>
+      <div class="tslip-center tslip-bold tslip-cand" id="psCandName">Candidate Name</div>
+      <div class="tslip-center tslip-small" id="psPartyName">Party Name</div>
+      <div class="tslip-line"></div>
+      <div class="tslip-center tslip-qr" id="psQrBox"></div>
+      <div class="tslip-center tslip-mono" id="psHash">REF: ----</div>
+      <div class="tslip-center tslip-footer" id="psFooter">Thank you for voting!</div>
+      <div class="tslip-cut">✂ - - - - - - - - - - - -</div>
+    </div>
+  </section>
+
+  <!-- PRINT AREA 2: A4 MASTER QR CODE POSTER -->
+  <section id="printPosterArea" class="print-only print-poster-area" aria-hidden="true">
+    <div class="poster-box">
+      <div class="poster-tricolor"></div>
+      <h1 id="posterTitle">QR ELECTRONIC VOTING MACHINE</h1>
+      <p id="posterSub">Scan This QR Code To Cast Your Vote</p>
+      <div class="poster-qr" id="posterQrBox"></div>
+      <div class="poster-code" id="posterCodeText">EVM-VOTE-QR</div>
+      <ol class="poster-steps">
+        <li>Ye QR Code scan karein</li>
+        <li>Apna <strong>Naam</strong> daalein aur <strong>OK</strong> karein</li>
+        <li>Candidate <strong>Mark</strong> karke <strong>Vote</strong> karein</li>
+        <li>Apna <strong>Vote Paper (Parchi)</strong> print lein</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Offline Local Libraries -->
+  <script src="lib/jsqr.js"></script>
+  <script src="lib/qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

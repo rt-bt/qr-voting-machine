@@ -1,0 +1,1506 @@
+/* =========================================================
+   QR Electronic Voting Machine — Single Master QR Flow
+   1) Scan 1 Master QR  ->  2) Enter Voter Name + OK
+   3) Mark Candidate & Vote  ->  4) Print Vote Paper + Voice
+   Admin Panel: Winner, Kisko Kitna Vote Mila, Kaun Kisko Vote Diya
+   ========================================================= */
+
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'qr_evm_single_v2';
+  const DEFAULT_MASTER_QR = 'EVM-VOTE-QR';
+  const SYMBOL_CHOICES = [
+    '☀️', '🌿', '🔔', '⭐', '🌸', '🪔', '🕊️', '🚀',
+    '📘', '⚽', '🏆', '🌾', '🔥', '💎', '🦋', '🎯'
+  ];
+
+  function createDefaultState() {
+    return {
+      settings: {
+        electionTitle: 'QR Electronic Voting Machine',
+        electionSubtitle: 'Single QR Scan • Mark & Vote • Print Vote Paper • Voice',
+        adminPin: '1234',
+        masterQrValue: DEFAULT_MASTER_QR,
+        autoResetSec: 15,
+        blockDuplicateName: false,
+        enableBeep: true,
+        enableVoice: true,
+        soundMuted: false,
+        voiceTemplate: 'Dear {name}, aapka vote confirm ho gaya',
+        voiceName: '',
+        voiceRate: 0.95,
+        voicePitch: 1.0,
+        slipWidth: '58',
+        autoPrint: false,
+        showVoterOnSlip: true,
+        slipFooter: 'Aapka vote surakshit roop se darj hua!',
+        enableNota: true,
+      },
+      candidates: [
+        { id: 'cand_1', name: 'Vikas Yadav', party: 'Uday Party', symbol: '☀️', image: null },
+        { id: 'cand_2', name: 'Ananya Patel', party: 'Pragati Manch', symbol: '🌿', image: null },
+        { id: 'cand_3', name: 'Rajesh Mehta', party: 'Janta Ekta', symbol: '🔔', image: null },
+        { id: 'cand_4', name: 'Meera Joshi', party: 'Naya Savera', symbol: '⭐', image: null },
+      ],
+      votes: [], // { slipNo, timestamp, voterName, voterNote, candidateId, candidateName, party, symbol, image, hash }
+      slipCounter: 0,
+    };
+  }
+
+  let state = loadState();
+
+  // Active voting session state
+  let currentVoter = null; // { name, note }
+  let markedCandidateId = null;
+  let lastVoteRecord = null;
+  let resetTimerId = null;
+  let resetRemaining = 0;
+
+  // Audio & toast
+  let audioCtx = null;
+  let toastTimer = null;
+  let availableVoices = [];
+
+  // Camera state
+  let cameraStream = null;
+  let scanRafId = null;
+  let facingMode = 'environment';
+  let lastScannedAt = 0;
+  let uploadedCandImage = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------------- Storage ---------------- */
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const def = createDefaultState();
+      return {
+        ...def,
+        ...parsed,
+        settings: { ...def.settings, ...(parsed.settings || {}) },
+        candidates: Array.isArray(parsed.candidates) ? parsed.candidates : def.candidates,
+        votes: Array.isArray(parsed.votes) ? parsed.votes : [],
+        slipCounter: Number(parsed.slipCounter) || 0,
+      };
+    } catch {
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      showToast('Storage full! Remove large custom images.');
+    }
+    updateHeaderStats();
+  }
+
+  /* ---------------- Utilities ---------------- */
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function showToast(msg, ms = 2600) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  function showBoothAlert(type, title, text) {
+    const box = $('boothAlert');
+    box.className = 'booth-alert';
+    if (type === 'info') box.classList.add('info');
+    if (type === 'warn') box.classList.add('warn');
+    $('boothAlertIcon').textContent = type === 'info' ? '✅' : type === 'warn' ? '⚠️' : '⛔';
+    $('boothAlertTitle').textContent = title;
+    $('boothAlertText').textContent = text;
+    box.classList.remove('hidden');
+  }
+
+  function hideBoothAlert() {
+    $('boothAlert').classList.add('hidden');
+  }
+
+  function formatDateTime(ts) {
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return {
+      date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
+      time: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+      full: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+    };
+  }
+
+  function makeHash(slipNo, voterName, candidateId) {
+    const input = `${slipNo}|${voterName}|${candidateId}|${Date.now()}`;
+    let h = 2166136261;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'VRF-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  }
+
+  function generateQrSvg(text, sizePx = 180) {
+    if (typeof window.qrcode !== 'function') {
+      return `<div style="font-size:11px;padding:12px;border:1px solid #999;">${escapeHtml(text)}</div>`;
+    }
+    try {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(String(text));
+      qr.make();
+      const tag = qr.createSvgTag({ scalable: true, margin: 1 });
+      return tag.replace('<svg ', `<svg width="${sizePx}" height="${sizePx}" `);
+    } catch {
+      return `<div style="font-size:11px;">QR Error</div>`;
+    }
+  }
+
+  function renderSymbolHtml(cand) {
+    if (cand && cand.image) {
+      return `<img src="${cand.image}" alt="${escapeHtml(cand.name)}" />`;
+    }
+    return escapeHtml((cand && cand.symbol) || '🗳️');
+  }
+
+  function getAllBallotChoices() {
+    const list = state.candidates.map((c, idx) => ({ ...c, serial: idx + 1, isNota: false }));
+    if (state.settings.enableNota) {
+      list.push({
+        id: 'NOTA',
+        name: 'NOTA (इनमें से कोई नहीं)',
+        party: 'None of the Above',
+        symbol: '🚫',
+        image: null,
+        serial: list.length + 1,
+        isNota: true,
+      });
+    }
+    return list;
+  }
+
+  function computeTallies() {
+    const map = new Map();
+    getAllBallotChoices().forEach((c) => {
+      map.set(c.id, { ...c, votes: 0 });
+    });
+
+    state.votes.forEach((v) => {
+      if (!map.has(v.candidateId)) {
+        map.set(v.candidateId, {
+          id: v.candidateId,
+          name: v.candidateName,
+          party: v.party,
+          symbol: v.symbol || '🗳️',
+          image: v.image || null,
+          isNota: v.candidateId === 'NOTA',
+          votes: 0,
+        });
+      }
+      map.get(v.candidateId).votes += 1;
+    });
+
+    return [...map.values()].sort((a, b) => b.votes - a.votes);
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function csvCell(v) {
+    return `"${String(v ?? '').replace(/"/g, '""')}"`;
+  }
+
+  /* ---------------- Audio: EVM Beep & Sounds ---------------- */
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playEvmBeep(durationMs = 950) {
+    if (state.settings.soundMuted || !state.settings.enableBeep) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(2480, now);
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(1240, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    gain.gain.setValueAtTime(0.11, now + durationMs / 1000 - 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationMs / 1000);
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + durationMs / 1000);
+    osc2.stop(now + durationMs / 1000);
+  }
+
+  function playChime() {
+    if (state.settings.soundMuted) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    [587.33, 880].forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.09;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.08, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    });
+  }
+
+  function playErrorBuzz() {
+    if (state.settings.soundMuted) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    [0, 0.18].forEach((offset) => {
+      const now = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(210, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.1, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    });
+  }
+
+  /* ---------------- Voice Synthesis ---------------- */
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    availableVoices = window.speechSynthesis.getVoices() || [];
+    populateVoiceSelect();
+  }
+
+  function getPreferredVoice() {
+    if (!availableVoices.length) return null;
+    if (state.settings.voiceName) {
+      const exact = availableVoices.find((v) => v.name === state.settings.voiceName);
+      if (exact) return exact;
+    }
+    return (
+      availableVoices.find((v) => /^hi[-_]IN/i.test(v.lang)) ||
+      availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
+      availableVoices.find((v) => /india|hindi|heera|kalpana|ravi|neerja/i.test(v.name)) ||
+      availableVoices.find((v) => /^en/i.test(v.lang)) ||
+      availableVoices[0]
+    );
+  }
+
+  function populateVoiceSelect() {
+    const sel = $('setVoiceName');
+    if (!sel) return;
+    const current = state.settings.voiceName;
+    sel.innerHTML = `<option value="">Auto (Best Hindi / Indian English)</option>`;
+    const sorted = [...availableVoices].sort((a, b) => {
+      const score = (v) =>
+        /^hi[-_]IN/i.test(v.lang) ? 0 : /^en[-_]IN/i.test(v.lang) ? 1 : /^en/i.test(v.lang) ? 2 : 3;
+      return score(a) - score(b) || a.name.localeCompare(b.name);
+    });
+    sorted.forEach((v) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} (${v.lang})`;
+      if (v.name === current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function formatVoiceMessage(template, voterName) {
+    return String(template || 'Dear {name}, aapka vote confirm ho gaya')
+      .replace(/\{name\}/gi, voterName || 'Voter');
+  }
+
+  function speakText(message, force = false) {
+    if (!force && (state.settings.soundMuted || !state.settings.enableVoice)) return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(message);
+      const voice = getPreferredVoice();
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang;
+      } else {
+        utter.lang = 'hi-IN';
+      }
+      utter.rate = Number(state.settings.voiceRate) || 0.95;
+      utter.pitch = Number(state.settings.voicePitch) || 1.0;
+      utter.volume = 1;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore synthesis errors gracefully
+    }
+  }
+
+  /* ---------------- UI Sync & Step Navigation ---------------- */
+  function applySettingsToUi() {
+    $('headerElectionTitle').textContent = state.settings.electionTitle;
+    $('headerElectionSubtitle').textContent = state.settings.electionSubtitle;
+    $('soundIcon').textContent = state.settings.soundMuted ? '🔇' : '🔊';
+    $('btnPrinterSizeLbl').textContent =
+      state.settings.slipWidth === 'a4' ? 'A4' : `${state.settings.slipWidth}mm`;
+
+    document.body.classList.remove('print-slip-58', 'print-slip-80', 'print-slip-a4');
+    document.body.classList.add(`print-slip-${state.settings.slipWidth}`);
+
+    renderMasterQrVisuals();
+    updateHeaderStats();
+  }
+
+  function updateHeaderStats() {
+    $('headerTotalVotes').textContent = state.votes.length;
+  }
+
+  function renderMasterQrVisuals() {
+    const val = state.settings.masterQrValue || DEFAULT_MASTER_QR;
+    $('masterQrMainBox').innerHTML = generateQrSvg(val, 210);
+    $('masterQrCodeLabel').textContent = val;
+    if ($('adminMasterQrPreview')) {
+      $('adminMasterQrPreview').innerHTML = generateQrSvg(val, 190);
+      $('adminMasterQrText').textContent = val;
+    }
+  }
+
+  function showStep(stepNum) {
+    clearInterval(resetTimerId);
+    resetTimerId = null;
+
+    $('scanView').classList.toggle('hidden', stepNum !== 1);
+    $('nameView').classList.toggle('hidden', stepNum !== 2);
+    $('ballotView').classList.toggle('hidden', stepNum !== 3);
+    $('receiptView').classList.toggle('hidden', stepNum !== 4);
+
+    for (let i = 1; i <= 4; i++) {
+      const el = $(`stepInd${i}`);
+      el.classList.remove('active', 'done');
+      if (i < stepNum) el.classList.add('done');
+      if (i === stepNum) el.classList.add('active');
+    }
+
+    if (stepNum !== 1) stopCamera();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function startClock() {
+    const tick = () => {
+      $('headerClock').textContent = new Date().toLocaleTimeString('en-IN', { hour12: true });
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  /* ---------------- STEP 1: Master QR Scanning ---------------- */
+  function isValidMasterQr(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return false;
+    const expected = String(state.settings.masterQrValue || DEFAULT_MASTER_QR).trim();
+    if (clean.toLowerCase() === expected.toLowerCase()) return true;
+    if (clean.toLowerCase() === DEFAULT_MASTER_QR.toLowerCase()) return true;
+    // Also accept any URL containing ?vote=1 or ?start=1
+    if (/[?&](vote|start)=1/i.test(clean)) return true;
+    return false;
+  }
+
+  function handleMasterQrScanned(rawText) {
+    ensureAudio();
+    const clean = String(rawText || '').trim();
+    if (!isValidMasterQr(clean)) {
+      playErrorBuzz();
+      showBoothAlert(
+        'warn',
+        'Invalid QR Code',
+        `Ye Master Voting QR Code nahi hai ("${clean}"). Expected: "${state.settings.masterQrValue}".`
+      );
+      return;
+    }
+    openNameEntryStep();
+  }
+
+  function openNameEntryStep() {
+    hideBoothAlert();
+    playChime();
+    currentVoter = null;
+    markedCandidateId = null;
+    $('voterNameInput').value = '';
+    $('voterNoteInput').value = '';
+    $('nameErrorMsg').classList.add('hidden');
+    showStep(2);
+    setTimeout(() => $('voterNameInput').focus({ preventScroll: true }), 60);
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showBoothAlert(
+        'warn',
+        'Camera Unavailable',
+        'Browser camera access block hai. "start-voting-machine.bat" chalayein, ya QR Photo Upload / "QR Scan Complete" button use karein.'
+      );
+      return;
+    }
+    stopCamera();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      cameraStream = stream;
+      const video = $('cameraVideo');
+      video.srcObject = stream;
+      await video.play();
+      $('cameraPlaceholder').classList.add('hidden');
+      $('btnStartCamera').classList.add('hidden');
+      $('btnStopCamera').classList.remove('hidden');
+      $('btnSwitchCamera').classList.remove('hidden');
+      $('scannerStatusBadge').textContent = 'Scanning…';
+      $('scannerStatusBadge').className = 'badge badge-green';
+      $('cameraHint').textContent = 'Master QR Code frame ke andar rakhein';
+      hideBoothAlert();
+      scanRafId = requestAnimationFrame(scanVideoFrame);
+    } catch (err) {
+      showBoothAlert(
+        'warn',
+        'Camera Start Nahi Hua',
+        `Permission deny hui ya camera busy hai (${err.message}).`
+      );
+    }
+  }
+
+  function stopCamera() {
+    if (scanRafId) {
+      cancelAnimationFrame(scanRafId);
+      scanRafId = null;
+    }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((t) => t.stop());
+      cameraStream = null;
+    }
+    const video = $('cameraVideo');
+    if (video) video.srcObject = null;
+    $('cameraPlaceholder').classList.remove('hidden');
+    $('btnStartCamera').classList.remove('hidden');
+    $('btnStopCamera').classList.add('hidden');
+    $('btnSwitchCamera').classList.add('hidden');
+    $('scannerStatusBadge').textContent = 'Ready';
+    $('scannerStatusBadge').className = 'badge badge-navy';
+    $('cameraHint').textContent = 'Camera band hai — "Start Camera" dabayein';
+  }
+
+  function scanVideoFrame() {
+    const video = $('cameraVideo');
+    if (!cameraStream || !video || video.readyState < 2) {
+      scanRafId = requestAnimationFrame(scanVideoFrame);
+      return;
+    }
+    const canvas = $('cameraCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const targetW = Math.min(video.videoWidth, 640);
+    const scale = targetW / (video.videoWidth || 1);
+    const targetH = Math.round((video.videoHeight || 1) * scale);
+    canvas.width = targetW;
+    canvas.height = targetH;
+    ctx.drawImage(video, 0, 0, targetW, targetH);
+
+    if (typeof window.jsQR === 'function') {
+      const imgData = ctx.getImageData(0, 0, targetW, targetH);
+      const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
+        inversionAttempts: 'attemptBoth',
+      });
+      if (code && code.data) {
+        const now = Date.now();
+        if (now - lastScannedAt > 1800) {
+          lastScannedAt = now;
+          handleMasterQrScanned(code.data);
+          if (currentVoter || !$('nameView').classList.contains('hidden')) return;
+        }
+      }
+    }
+    scanRafId = requestAnimationFrame(scanVideoFrame);
+  }
+
+  function decodeQrFromImageFile(file) {
+    if (!file || typeof window.jsQR !== 'function') return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = $('cameraCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'attemptBoth',
+        });
+        if (code && code.data) {
+          handleMasterQrScanned(code.data);
+        } else {
+          playErrorBuzz();
+          showBoothAlert('warn', 'QR Detect Nahi Hua', 'Photo me saaf QR code nahi mila.');
+        }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------------- Master QR Download & Poster Print ---------------- */
+  function downloadMasterQrPng() {
+    if (typeof window.qrcode !== 'function') return;
+    const val = state.settings.masterQrValue || DEFAULT_MASTER_QR;
+    const qr = window.qrcode(0, 'M');
+    qr.addData(val);
+    qr.make();
+    const imgUrl = qr.createDataURL(10, 14);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 540;
+      c.height = 640;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#0f2557';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, c.width - 28, c.height - 28);
+      ctx.fillStyle = '#0f2557';
+      ctx.fillRect(14, 14, c.width - 28, 76);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.settings.electionTitle.slice(0, 30), c.width / 2, 60);
+      ctx.drawImage(img, 95, 118, 350, 350);
+      ctx.fillStyle = '#0f2557';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('SCAN TO VOTE', c.width / 2, 520);
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 17px monospace';
+      ctx.fillText(val.slice(0, 38), c.width / 2, 562);
+      ctx.fillStyle = '#15803d';
+      ctx.font = '15px sans-serif';
+      ctx.fillText('Scan QR → Enter Name → Mark & Vote → Print Paper', c.width / 2, 598);
+      const a = document.createElement('a');
+      a.download = 'Master-Voting-QR.png';
+      a.href = c.toDataURL('image/png');
+      a.click();
+    };
+    img.src = imgUrl;
+  }
+
+  function printMasterQrPoster() {
+    const val = state.settings.masterQrValue || DEFAULT_MASTER_QR;
+    $('posterTitle').textContent = state.settings.electionTitle;
+    $('posterSub').textContent = 'Scan This QR Code To Cast Your Vote';
+    $('posterQrBox').innerHTML = generateQrSvg(val, 340);
+    $('posterCodeText').textContent = val;
+
+    document.body.classList.remove('print-mode-slip');
+    document.body.classList.add('print-mode-poster');
+    setTimeout(() => window.print(), 100);
+  }
+
+  /* ---------------- STEP 2 -> STEP 3: Voter Name & Candidate List ---------------- */
+  function submitVoterName() {
+    const name = $('voterNameInput').value.trim();
+    const note = $('voterNoteInput').value.trim();
+    const errEl = $('nameErrorMsg');
+
+    if (name.length < 2) {
+      errEl.textContent = 'Kripya apna sahi poora naam daalein (kam se kam 2 letters).';
+      errEl.classList.remove('hidden');
+      playErrorBuzz();
+      return;
+    }
+
+    if (state.settings.blockDuplicateName) {
+      const exists = state.votes.find(
+        (v) => v.voterName.trim().toLowerCase() === name.toLowerCase()
+      );
+      if (exists) {
+        errEl.textContent = `"${name}" pehle hi vote de chuke hain (${formatDateTime(exists.timestamp).full}).`;
+        errEl.classList.remove('hidden');
+        playErrorBuzz();
+        speakText(`Dear ${name}, aapka vote pehle hi darj ho chuka hai`);
+        return;
+      }
+    }
+
+    errEl.classList.add('hidden');
+    currentVoter = { name, note };
+    markedCandidateId = null;
+    openBallotStep();
+  }
+
+  function openBallotStep() {
+    $('activeVoterName').textContent = currentVoter.name;
+    $('activeVoterMeta').textContent = currentVoter.note
+      ? `${currentVoter.note} • Candidate mark karke neeche Vote button dabayein`
+      : 'Apna pasandida candidate mark karke neeche Vote button dabayein';
+
+    renderBallotRows();
+    updateSelectedSummary();
+    showStep(3);
+  }
+
+  function renderBallotRows() {
+    const box = $('ballotRowsContainer');
+    const items = getAllBallotChoices();
+    if (!items.length) {
+      box.innerHTML = `<div style="padding:26px;text-align:center;" class="muted">Koi candidate nahi hai. Admin Panel se candidate add karein.</div>`;
+      return;
+    }
+
+    box.innerHTML = items
+      .map((c) => {
+        const isMarked = markedCandidateId === c.id;
+        return `
+          <div class="ballot-row markable-row ${c.isNota ? 'nota-row' : ''} ${isMarked ? 'marked' : ''}" data-cand-row="${escapeHtml(c.id)}" role="radio" aria-checked="${isMarked}" tabindex="0">
+            <div class="b-serial">${c.serial}</div>
+            <div class="b-info">
+              <div class="b-name">${escapeHtml(c.name)}</div>
+              <div class="b-party">${escapeHtml(c.party)}</div>
+            </div>
+            <div class="b-symbol">${renderSymbolHtml(c)}</div>
+            <div class="b-led-wrap">
+              <span class="led led-red ${isMarked ? 'on' : ''}"></span>
+            </div>
+            <button type="button" class="mark-pill" data-mark-btn="${escapeHtml(c.id)}">
+              ${isMarked ? '✓ MARKED' : '○ MARK'}
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    box.querySelectorAll('[data-cand-row]').forEach((row) => {
+      const select = () => {
+        markedCandidateId = row.dataset.candRow;
+        renderBallotRows();
+        updateSelectedSummary();
+      };
+      row.addEventListener('click', select);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          select();
+        }
+      });
+    });
+  }
+
+  function updateSelectedSummary() {
+    const sum = $('selectedSummary');
+    const btn = $('btnCastVote');
+    if (!markedCandidateId) {
+      sum.innerHTML = `<span class="muted-light">Abhi koi candidate mark nahi kiya gaya hai.</span>`;
+      btn.disabled = true;
+      return;
+    }
+    const cand = getAllBallotChoices().find((c) => c.id === markedCandidateId);
+    if (!cand) return;
+    sum.innerHTML = `<span>Selected:</span> <strong style="color:#4ade80;">${escapeHtml(cand.symbol || '')} ${escapeHtml(cand.name)}</strong> <span class="muted-light">(${escapeHtml(cand.party)})</span>`;
+    btn.disabled = false;
+  }
+
+  /* ---------------- STEP 3 -> STEP 4: Cast Vote, Voice & Receipt ---------------- */
+  function castVote() {
+    if (!currentVoter || !markedCandidateId) return;
+    const cand = getAllBallotChoices().find((c) => c.id === markedCandidateId);
+    if (!cand) return;
+
+    const now = Date.now();
+    state.slipCounter += 1;
+    const slipNo = '#' + String(state.slipCounter).padStart(4, '0');
+    const hash = makeHash(slipNo, currentVoter.name, cand.id);
+
+    const record = {
+      slipNo,
+      timestamp: now,
+      voterName: currentVoter.name,
+      voterNote: currentVoter.note || '',
+      candidateId: cand.id,
+      candidateName: cand.name,
+      party: cand.party,
+      symbol: cand.symbol,
+      image: cand.image || null,
+      hash,
+    };
+
+    state.votes.unshift(record);
+    lastVoteRecord = record;
+    saveState();
+
+    // Populate VVPAT slip & summary
+    populateReceiptScreen(record);
+    showStep(4);
+
+    // Trigger fresh slip slide animation
+    const wrap = $('vvpatPaperWrap');
+    wrap.classList.add('hidden');
+    void wrap.offsetWidth;
+    wrap.classList.remove('hidden');
+
+    // Play EVM Beep + Voice announcement
+    playEvmBeep(950);
+    const voiceMsg = formatVoiceMessage(state.settings.voiceTemplate, record.voterName);
+    $('voiceMsgText').textContent = voiceMsg;
+    setTimeout(() => speakText(voiceMsg), 800);
+
+    // Optional auto-print
+    if (state.settings.autoPrint) {
+      setTimeout(() => printVotePaper(record), 1250);
+    }
+
+    // Optional auto-reset timer (0 = stays until user clicks Next Voter)
+    startResetTimerIfEnabled();
+  }
+
+  function populateReceiptScreen(rec) {
+    const dt = formatDateTime(rec.timestamp);
+    $('vpOrgTitle').textContent = state.settings.electionTitle;
+    $('vpSlipNo').textContent = rec.slipNo;
+    $('vpTime').textContent = `${dt.date} ${dt.time}`;
+    if (state.settings.showVoterOnSlip) {
+      $('vpVoterRow').classList.remove('hidden');
+      $('vpVoterName').textContent = rec.voterName;
+    } else {
+      $('vpVoterRow').classList.add('hidden');
+    }
+    $('vpSymbol').innerHTML = renderSymbolHtml(rec);
+    $('vpCandName').textContent = rec.candidateName;
+    $('vpPartyName').textContent = rec.party;
+    $('vpQrBox').innerHTML = generateQrSvg(`${rec.slipNo}|${rec.hash}|${rec.candidateName}`, 66);
+    $('vpHash').textContent = rec.hash;
+    $('vpFooter').textContent = state.settings.slipFooter;
+
+    $('rcptHeading').textContent = `Dhanyavaad, ${rec.voterName}!`;
+    $('rsSlipNo').textContent = rec.slipNo;
+    $('rsVoterName').textContent = rec.voterName;
+    $('rsCandidateName').textContent = `${rec.symbol || ''} ${rec.candidateName} (${rec.party})`;
+    $('rsHash').textContent = rec.hash;
+  }
+
+  function printVotePaper(rec) {
+    if (!rec) return;
+    // Pause auto-reset so user can print comfortably
+    clearInterval(resetTimerId);
+    resetTimerId = null;
+    $('resetCountdownTag').textContent = '';
+    $('countdownWrap').classList.add('hidden');
+
+    const dt = formatDateTime(rec.timestamp);
+    $('psOrgTitle').textContent = state.settings.electionTitle;
+    $('psSubtitle').textContent = 'VOTE CONFIRMATION PAPER';
+    $('psSlipNo').textContent = rec.slipNo;
+    $('psDate').textContent = dt.date;
+    $('psTime').textContent = dt.time;
+
+    if (state.settings.showVoterOnSlip) {
+      $('psVoterBlock').classList.remove('hidden');
+      $('psVoterName').textContent = rec.voterName;
+      if (rec.voterNote) {
+        $('psVoterNoteRow').classList.remove('hidden');
+        $('psVoterNote').textContent = rec.voterNote;
+      } else {
+        $('psVoterNoteRow').classList.add('hidden');
+      }
+    } else {
+      $('psVoterBlock').classList.add('hidden');
+    }
+
+    $('psSymbol').innerHTML = renderSymbolHtml(rec);
+    $('psCandName').textContent = rec.candidateName;
+    $('psPartyName').textContent = rec.party;
+    $('psQrBox').innerHTML = generateQrSvg(`${rec.slipNo}|${rec.hash}|${rec.candidateName}`, 96);
+    $('psHash').textContent = rec.hash;
+    $('psFooter').textContent = state.settings.slipFooter;
+
+    document.body.classList.remove('print-mode-poster');
+    document.body.classList.add('print-mode-slip');
+    setTimeout(() => window.print(), 80);
+  }
+
+  function startResetTimerIfEnabled() {
+    clearInterval(resetTimerId);
+    const total = Number(state.settings.autoResetSec) || 0;
+    if (total <= 0) {
+      $('countdownWrap').classList.add('hidden');
+      $('resetCountdownTag').textContent = '';
+      return;
+    }
+    resetRemaining = total;
+    $('countdownWrap').classList.remove('hidden');
+    $('resetCountdownTag').textContent = `(${resetRemaining}s)`;
+    $('countdownBar').style.width = '100%';
+
+    resetTimerId = setInterval(() => {
+      resetRemaining -= 1;
+      $('resetCountdownTag').textContent = `(${Math.max(0, resetRemaining)}s)`;
+      $('countdownBar').style.width = `${Math.max(0, (resetRemaining / total) * 100)}%`;
+      if (resetRemaining <= 0) {
+        returnToScanStep();
+      }
+    }, 1000);
+  }
+
+  function returnToScanStep() {
+    currentVoter = null;
+    markedCandidateId = null;
+    lastVoteRecord = null;
+    $('manualQrInput').value = '';
+    showStep(1);
+  }
+
+  /* ---------------- Admin Panel: Winner, Results & Who Voted Whom ---------------- */
+  function openAdminPin() {
+    $('adminPinInput').value = '';
+    $('adminPinError').classList.add('hidden');
+    $('adminPinModal').classList.remove('hidden');
+    setTimeout(() => $('adminPinInput').focus(), 50);
+  }
+
+  function openAdminPanel() {
+    clearInterval(resetTimerId);
+    renderAdminResults();
+    renderAdminWhoVoted();
+    renderAdminCandidates();
+    loadSettingsIntoForm();
+    renderMasterQrVisuals();
+    $('setMasterQrValue').value = state.settings.masterQrValue || DEFAULT_MASTER_QR;
+    $('adminModal').classList.remove('hidden');
+  }
+
+  function switchAdminTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tabId);
+    });
+    document.querySelectorAll('.tab-pane').forEach((p) => {
+      p.classList.toggle('active', p.id === tabId);
+    });
+  }
+
+  function renderAdminResults() {
+    const tallies = computeTallies();
+    const totalVotes = state.votes.length;
+    const candidateRows = tallies.filter((t) => !t.isNota);
+    const topVotes = candidateRows.length ? candidateRows[0].votes : 0;
+    const runners = candidateRows.filter((t) => t.votes === topVotes && topVotes > 0);
+    const secondVotes = candidateRows.length > 1 ? candidateRows[1].votes : 0;
+    const leadMargin = topVotes > 0 ? topVotes - secondVotes : 0;
+
+    $('kpiTotalVotes').textContent = totalVotes;
+    $('kpiTotalCands').textContent = state.candidates.length;
+    $('kpiTopVotes').textContent = topVotes;
+    $('kpiLeadMargin').textContent = runners.length > 1 ? 'TIE' : leadMargin;
+
+    // Winner Banner
+    const wb = $('winnerBannerBox');
+    if (totalVotes === 0 || topVotes === 0) {
+      wb.className = 'winner-banner empty';
+      wb.innerHTML = `
+        <div class="win-left">
+          <div class="win-trophy">🗳️</div>
+          <div>
+            <div class="win-tag">Election Status</div>
+            <div class="win-name">Abhi Koi Winner Nahi Hai</div>
+            <div class="win-sub">Votes aate hi yahan winner automatically show ho jayega.</div>
+          </div>
+        </div>
+      `;
+    } else if (runners.length > 1) {
+      wb.className = 'winner-banner tie';
+      wb.innerHTML = `
+        <div class="win-left">
+          <div class="win-trophy">🤝</div>
+          <div>
+            <div class="win-tag">Match Tie!</div>
+            <div class="win-name">${runners.map((r) => escapeHtml(r.name)).join(' & ')}</div>
+            <div class="win-sub">In sabhi candidates ko barabar ${topVotes} vote mile hain.</div>
+          </div>
+        </div>
+        <div class="win-stat-pill">
+          <strong>${topVotes}</strong>
+          <span>Votes Each</span>
+        </div>
+      `;
+    } else {
+      const w = runners[0];
+      const pct = ((w.votes / totalVotes) * 100).toFixed(1);
+      wb.className = 'winner-banner';
+      wb.innerHTML = `
+        <div class="win-left">
+          <div class="win-trophy">🏆</div>
+          <div>
+            <div class="win-tag">🏆 CURRENT WINNER</div>
+            <div class="win-name">${renderSymbolHtml(w)} ${escapeHtml(w.name)}</div>
+            <div class="win-sub">${escapeHtml(w.party)} • Lead Margin: +${leadMargin} vote${leadMargin === 1 ? '' : 's'}</div>
+          </div>
+        </div>
+        <div class="win-stat-pill">
+          <strong>${w.votes}</strong>
+          <span>${pct}% Votes</span>
+        </div>
+      `;
+    }
+
+    // Kisko Kitna Vote Mila Bar Chart
+    const box = $('resultsChartBox');
+    box.innerHTML = tallies
+      .map((r) => {
+        const pct = totalVotes ? ((r.votes / totalVotes) * 100).toFixed(1) : '0.0';
+        const isLeader = !r.isNota && topVotes > 0 && r.votes === topVotes && runners.length === 1;
+        return `
+          <div class="res-row ${isLeader ? 'leader' : ''}">
+            <div class="res-head">
+              <div class="res-cand">
+                <span class="res-sym">${renderSymbolHtml(r)}</span>
+                <div>
+                  <div>${escapeHtml(r.name)} ${isLeader ? '<span class="badge badge-green">🏆 Winner</span>' : ''}</div>
+                  <div class="muted small">${escapeHtml(r.party)}</div>
+                </div>
+              </div>
+              <div style="text-align:right;font-variant-numeric:tabular-nums;">
+                <strong style="font-size:19px;">${r.votes}</strong>
+                <div class="muted small">${pct}%</div>
+              </div>
+            </div>
+            <div class="res-track">
+              <div class="res-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    // Recent Kaun Kisko Vote Diya preview (latest 8)
+    const rbody = $('recentVotesBody');
+    if (!state.votes.length) {
+      rbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:16px;" class="muted">Abhi koi vote darj nahi hua hai.</td></tr>`;
+    } else {
+      rbody.innerHTML = state.votes
+        .slice(0, 8)
+        .map(
+          (v) => `
+          <tr>
+            <td><strong>${escapeHtml(v.slipNo)}</strong></td>
+            <td><strong>${escapeHtml(v.voterName)}</strong>${v.voterNote ? `<div class="muted small">${escapeHtml(v.voterNote)}</div>` : ''}</td>
+            <td><span class="cand-badge-inline">${renderSymbolHtml(v)} ${escapeHtml(v.candidateName)}</span></td>
+            <td class="small muted">${escapeHtml(formatDateTime(v.timestamp).time)}</td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+  }
+
+  function renderAdminWhoVoted() {
+    // Populate candidate filter dropdown
+    const sel = $('logCandidateFilter');
+    const currentFilter = sel.value;
+    const choices = getAllBallotChoices();
+    sel.innerHTML = `<option value="">All Candidates</option>` +
+      choices.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+    sel.value = currentFilter;
+
+    const q = ($('logSearchInput').value || '').trim().toLowerCase();
+    const filtered = state.votes.filter((v) => {
+      if (currentFilter && v.candidateId !== currentFilter) return false;
+      if (!q) return true;
+      return (
+        v.voterName.toLowerCase().includes(q) ||
+        (v.voterNote || '').toLowerCase().includes(q) ||
+        v.slipNo.toLowerCase().includes(q) ||
+        v.candidateName.toLowerCase().includes(q)
+      );
+    });
+
+    const tbody = $('logsTableBody');
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;" class="muted">Koi vote record nahi mila.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered
+      .map(
+        (v) => `
+        <tr>
+          <td><strong>${escapeHtml(v.slipNo)}</strong></td>
+          <td><strong>${escapeHtml(v.voterName)}</strong></td>
+          <td>${escapeHtml(v.voterNote || '-')}</td>
+          <td>
+            <span class="cand-badge-inline">${renderSymbolHtml(v)} ${escapeHtml(v.candidateName)}</span>
+            <div class="muted small">${escapeHtml(v.party)}</div>
+          </td>
+          <td class="small">${escapeHtml(formatDateTime(v.timestamp).full)}</td>
+          <td>
+            <button class="btn btn-danger-outline btn-sm" data-del-vote="${escapeHtml(v.slipNo)}" title="Remove vote">✕</button>
+          </td>
+        </tr>
+      `
+      )
+      .join('');
+
+    tbody.querySelectorAll('[data-del-vote]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const slip = b.dataset.delVote;
+        if (!confirm(`Slip ${slip} ka vote delete karein?`)) return;
+        state.votes = state.votes.filter((x) => x.slipNo !== slip);
+        saveState();
+        renderAdminWhoVoted();
+        renderAdminResults();
+        showToast('Vote removed & winner updated.');
+      });
+    });
+  }
+
+  function renderSymbolPicker() {
+    const picker = $('symbolPicker');
+    picker.innerHTML = SYMBOL_CHOICES.map(
+      (s) => `<button type="button" class="sym-chip" data-sym="${s}">${s}</button>`
+    ).join('');
+    picker.querySelectorAll('[data-sym]').forEach((b) => {
+      b.addEventListener('click', () => {
+        $('newCandSymbol').value = b.dataset.sym;
+        uploadedCandImage = null;
+      });
+    });
+  }
+
+  function renderAdminCandidates() {
+    $('chkEnableNota').checked = !!state.settings.enableNota;
+    const tallies = computeTallies();
+    const countMap = new Map(tallies.map((t) => [t.id, t.votes]));
+    const box = $('candidatesAdminList');
+    if (!state.candidates.length) {
+      box.innerHTML = `<p class="muted small">No candidates added yet.</p>`;
+      return;
+    }
+
+    box.innerHTML = state.candidates
+      .map(
+        (c, i) => `
+        <div class="cand-admin-card">
+          <div class="cand-admin-sym">${renderSymbolHtml(c)}</div>
+          <div class="cand-admin-info">
+            <strong>#${i + 1} ${escapeHtml(c.name)}</strong>
+            <span>${escapeHtml(c.party)} • Votes: ${countMap.get(c.id) || 0}</span>
+          </div>
+          <button class="btn btn-danger-outline btn-sm" data-del-cand="${escapeHtml(c.id)}">✕</button>
+        </div>
+      `
+      )
+      .join('');
+
+    box.querySelectorAll('[data-del-cand]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!confirm('Is candidate ko hatana chahte hain?')) return;
+        state.candidates = state.candidates.filter((c) => c.id !== b.dataset.delCand);
+        saveState();
+        renderAdminCandidates();
+        renderAdminResults();
+        showToast('Candidate removed.');
+      });
+    });
+  }
+
+  function loadSettingsIntoForm() {
+    const s = state.settings;
+    $('setElectionTitle').value = s.electionTitle;
+    $('setElectionSubtitle').value = s.electionSubtitle;
+    $('setAdminPin').value = s.adminPin;
+    $('setAutoResetSec').value = s.autoResetSec;
+    $('setBlockDuplicateName').checked = !!s.blockDuplicateName;
+
+    $('setEnableBeep').checked = !!s.enableBeep;
+    $('setEnableVoice').checked = !!s.enableVoice;
+    $('setVoiceTemplate').value = s.voiceTemplate;
+    $('setVoiceRate').value = s.voiceRate;
+    $('lblVoiceRate').textContent = Number(s.voiceRate).toFixed(2);
+    $('setVoicePitch').value = s.voicePitch;
+    $('lblVoicePitch').textContent = Number(s.voicePitch).toFixed(2);
+    populateVoiceSelect();
+
+    $('setSlipWidth').value = s.slipWidth;
+    $('setAutoPrint').checked = !!s.autoPrint;
+    $('setShowVoterOnSlip').checked = !!s.showVoterOnSlip;
+    $('setSlipFooter').value = s.slipFooter;
+  }
+
+  function saveSettingsFromForm() {
+    const s = state.settings;
+    s.electionTitle = $('setElectionTitle').value.trim() || 'QR Electronic Voting Machine';
+    s.electionSubtitle = $('setElectionSubtitle').value.trim() || 'Single QR Scan • Mark & Vote • Print Vote Paper • Voice';
+    s.adminPin = $('setAdminPin').value.trim() || '1234';
+    s.autoResetSec = Math.min(60, Math.max(0, Number($('setAutoResetSec').value) || 0));
+    s.blockDuplicateName = $('setBlockDuplicateName').checked;
+
+    s.enableBeep = $('setEnableBeep').checked;
+    s.enableVoice = $('setEnableVoice').checked;
+    s.voiceTemplate = $('setVoiceTemplate').value.trim() || 'Dear {name}, aapka vote confirm ho gaya';
+    s.voiceName = $('setVoiceName').value;
+    s.voiceRate = Number($('setVoiceRate').value) || 0.95;
+    s.voicePitch = Number($('setVoicePitch').value) || 1.0;
+
+    s.slipWidth = $('setSlipWidth').value;
+    s.autoPrint = $('setAutoPrint').checked;
+    s.showVoterOnSlip = $('setShowVoterOnSlip').checked;
+    s.slipFooter = $('setSlipFooter').value.trim() || 'Thank you for voting!';
+
+    saveState();
+    applySettingsToUi();
+    showToast('✅ All settings saved!');
+  }
+
+  /* ---------------- Event Binding ---------------- */
+  function bindEvents() {
+    // Header
+    $('btnToggleSound').addEventListener('click', () => {
+      state.settings.soundMuted = !state.settings.soundMuted;
+      saveState();
+      applySettingsToUi();
+      showToast(state.settings.soundMuted ? 'Sound Muted' : 'Sound ON');
+    });
+
+    $('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    $('btnOpenAdmin').addEventListener('click', openAdminPin);
+    $('btnCloseAlert').addEventListener('click', hideBoothAlert);
+
+    // Step 1: Master QR actions & scanner
+    $('btnStartVotingNow').addEventListener('click', openNameEntryStep);
+    $('btnDownloadMasterQr').addEventListener('click', downloadMasterQrPng);
+    $('btnPrintMasterPoster').addEventListener('click', printMasterQrPoster);
+
+    $('btnStartCamera').addEventListener('click', startCamera);
+    $('btnStopCamera').addEventListener('click', stopCamera);
+    $('btnSwitchCamera').addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      startCamera();
+    });
+
+    $('qrImageInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (f) decodeQrFromImageFile(f);
+      e.target.value = '';
+    });
+
+    $('manualQrForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleMasterQrScanned($('manualQrInput').value);
+    });
+
+    // Step 2: Voter Name Entry
+    $('btnBackToScan').addEventListener('click', returnToScanStep);
+    $('voterNameForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitVoterName();
+    });
+
+    // Step 3: Mark & Vote
+    $('btnCancelBallot').addEventListener('click', returnToScanStep);
+    $('btnCastVote').addEventListener('click', castVote);
+
+    // Step 4: Receipt, Voice & Print
+    $('btnPrintSlip').addEventListener('click', () => printVotePaper(lastVoteRecord));
+    $('btnReplayVoice').addEventListener('click', () => {
+      if (lastVoteRecord) {
+        speakText(formatVoiceMessage(state.settings.voiceTemplate, lastVoteRecord.voterName), true);
+      }
+    });
+    $('btnNextVoter').addEventListener('click', returnToScanStep);
+
+    // Admin PIN
+    $('btnCancelPin').addEventListener('click', () => $('adminPinModal').classList.add('hidden'));
+    $('adminPinBackdrop').addEventListener('click', () => $('adminPinModal').classList.add('hidden'));
+    $('adminPinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if ($('adminPinInput').value.trim() === String(state.settings.adminPin)) {
+        $('adminPinModal').classList.add('hidden');
+        openAdminPanel();
+      } else {
+        $('adminPinError').classList.remove('hidden');
+        playErrorBuzz();
+      }
+    });
+
+    // Admin modal & tabs
+    $('btnCloseAdmin').addEventListener('click', () => $('adminModal').classList.add('hidden'));
+    $('adminModalBackdrop').addEventListener('click', () => $('adminModal').classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchAdminTab(btn.dataset.tab));
+    });
+    $('btnGotoAllVoterLog').addEventListener('click', () => {
+      renderAdminWhoVoted();
+      switchAdminTab('tabWhoVoted');
+    });
+
+    // Admin Results actions
+    $('btnExportResultsCsv').addEventListener('click', () => {
+      const tallies = computeTallies();
+      const rows = [['Rank', 'Candidate', 'Party', 'Votes']];
+      tallies.forEach((t, i) => rows.push([i + 1, t.name, t.party, t.votes]));
+      downloadFile('voting-results.csv', rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+    });
+
+    $('btnResetVotesOnly').addEventListener('click', () => {
+      if (!confirm('Saare votes reset kar dein? (Candidates list safe rahegi)')) return;
+      state.votes = [];
+      state.slipCounter = 0;
+      saveState();
+      renderAdminResults();
+      renderAdminWhoVoted();
+      renderAdminCandidates();
+      showToast('All votes reset!');
+    });
+
+    // Admin Who Voted filters & CSV
+    $('logSearchInput').addEventListener('input', renderAdminWhoVoted);
+    $('logCandidateFilter').addEventListener('change', renderAdminWhoVoted);
+    $('btnExportLogCsv').addEventListener('click', () => {
+      const rows = [['Slip No', 'Voter Name', 'Mobile / Ward', 'Candidate Voted', 'Party', 'Date & Time', 'Ref Hash']];
+      state.votes.forEach((v) =>
+        rows.push([
+          v.slipNo,
+          v.voterName,
+          v.voterNote || '',
+          v.candidateName,
+          v.party,
+          formatDateTime(v.timestamp).full,
+          v.hash,
+        ])
+      );
+      downloadFile('kaun-kisko-vote-diya.csv', rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+    });
+
+    // Admin Candidates
+    $('newCandImage').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedCandImage = reader.result;
+        showToast('Custom symbol icon loaded!');
+      };
+      reader.readAsDataURL(f);
+    });
+
+    $('addCandidateForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('newCandName').value.trim();
+      const party = $('newCandParty').value.trim();
+      const symbol = $('newCandSymbol').value.trim() || '🌟';
+      if (!name || !party) return;
+      state.candidates.push({
+        id: 'cand_' + Date.now(),
+        name,
+        party,
+        symbol,
+        image: uploadedCandImage,
+      });
+      uploadedCandImage = null;
+      $('newCandName').value = '';
+      $('newCandParty').value = '';
+      saveState();
+      renderAdminCandidates();
+      renderAdminResults();
+      showToast('Candidate added!');
+    });
+
+    $('chkEnableNota').addEventListener('change', (e) => {
+      state.settings.enableNota = e.target.checked;
+      saveState();
+      renderAdminResults();
+    });
+
+    // Admin Master QR settings
+    $('btnAdminDlMasterQr').addEventListener('click', downloadMasterQrPng);
+    $('btnAdminPrintMasterPoster').addEventListener('click', printMasterQrPoster);
+    $('btnSaveMasterQr').addEventListener('click', () => {
+      const val = $('setMasterQrValue').value.trim() || DEFAULT_MASTER_QR;
+      state.settings.masterQrValue = val;
+      saveState();
+      renderMasterQrVisuals();
+      showToast('Master QR Code updated!');
+    });
+    $('btnUseCurrentUrlQr').addEventListener('click', () => {
+      const u = window.location.origin + window.location.pathname + '?vote=1';
+      $('setMasterQrValue').value = u;
+      state.settings.masterQrValue = u;
+      saveState();
+      renderMasterQrVisuals();
+      showToast('Master QR set to App URL!');
+    });
+    $('btnResetDefaultQr').addEventListener('click', () => {
+      $('setMasterQrValue').value = DEFAULT_MASTER_QR;
+      state.settings.masterQrValue = DEFAULT_MASTER_QR;
+      saveState();
+      renderMasterQrVisuals();
+      showToast('Master QR reset to default!');
+    });
+
+    // Settings tab
+    $('setVoiceRate').addEventListener('input', (e) => {
+      $('lblVoiceRate').textContent = Number(e.target.value).toFixed(2);
+    });
+    $('setVoicePitch').addEventListener('input', (e) => {
+      $('lblVoicePitch').textContent = Number(e.target.value).toFixed(2);
+    });
+
+    $('btnTestVoice').addEventListener('click', () => {
+      const oldRate = state.settings.voiceRate;
+      const oldPitch = state.settings.voicePitch;
+      const oldVoice = state.settings.voiceName;
+      state.settings.voiceRate = Number($('setVoiceRate').value);
+      state.settings.voicePitch = Number($('setVoicePitch').value);
+      state.settings.voiceName = $('setVoiceName').value;
+      speakText(formatVoiceMessage($('setVoiceTemplate').value, 'Rahul Sharma'), true);
+      state.settings.voiceRate = oldRate;
+      state.settings.voicePitch = oldPitch;
+      state.settings.voiceName = oldVoice;
+    });
+
+    $('btnTestPrintSlip').addEventListener('click', () => {
+      saveSettingsFromForm();
+      printVotePaper({
+        slipNo: '#TEST',
+        timestamp: Date.now(),
+        voterName: 'Rahul Sharma',
+        voterNote: 'Ward 1',
+        candidateId: 'TEST',
+        candidateName: state.candidates[0]?.name || 'Demo Candidate',
+        party: state.candidates[0]?.party || 'Demo Party',
+        symbol: state.candidates[0]?.symbol || '☀️',
+        image: state.candidates[0]?.image || null,
+        hash: 'VRF-TEST0001',
+      });
+    });
+
+    $('btnSaveSettings').addEventListener('click', saveSettingsFromForm);
+
+    $('btnExportBackup').addEventListener('click', () => {
+      downloadFile(
+        `qr-voting-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify(state, null, 2),
+        'application/json'
+      );
+    });
+
+    $('importBackupInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || !Array.isArray(parsed.candidates) || !Array.isArray(parsed.votes)) {
+            throw new Error('Invalid');
+          }
+          state = { ...createDefaultState(), ...parsed };
+          saveState();
+          applySettingsToUi();
+          renderAdminResults();
+          renderAdminWhoVoted();
+          renderAdminCandidates();
+          loadSettingsIntoForm();
+          showToast('✅ Backup restored!');
+        } catch {
+          showToast('Invalid JSON backup file!');
+        }
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    });
+
+    $('btnFactoryReset').addEventListener('click', () => {
+      if (!confirm('Poora data reset karein? Sabhi votes delete ho jayenge.')) return;
+      state = createDefaultState();
+      saveState();
+      applySettingsToUi();
+      renderAdminResults();
+      renderAdminWhoVoted();
+      renderAdminCandidates();
+      loadSettingsIntoForm();
+      showToast('Reset complete.');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        $('adminPinModal').classList.add('hidden');
+      }
+    });
+  }
+
+  /* ---------------- Init ---------------- */
+  function init() {
+    applySettingsToUi();
+    renderSymbolPicker();
+    startClock();
+    bindEvents();
+    loadVoices();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // If opened directly from scanning the Master QR URL (?vote=1 or ?start=1), jump to Name Entry!
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('vote') === '1' || params.get('start') === '1') {
+      openNameEntryStep();
+    } else {
+      showStep(1);
+    }
+  }
+
+  init();
+})();

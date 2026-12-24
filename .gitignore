@@ -1,0 +1,5 @@
+# Local Windows helpers / temp files
+*.log
+.DS_Store
+Thumbs.db
+.vercel
