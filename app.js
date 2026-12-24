@@ -10,6 +10,14 @@
 
   const STORAGE_KEY = 'qr_evm_single_v2';
   const DEFAULT_MASTER_QR = 'EVM-VOTE-QR';
+
+  function getSmartDefaultQr() {
+    if (/^https?:$/i.test(window.location.protocol)) {
+      return window.location.origin + window.location.pathname + '?vote=1';
+    }
+    return DEFAULT_MASTER_QR;
+  }
+
   const SYMBOL_CHOICES = [
     '☀️', '🌿', '🔔', '⭐', '🌸', '🪔', '🕊️', '🚀',
     '📘', '⚽', '🏆', '🌾', '🔥', '💎', '🦋', '🎯'
@@ -21,7 +29,7 @@
         electionTitle: 'QR Electronic Voting Machine',
         electionSubtitle: 'Single QR Scan • Mark & Vote • Print Vote Paper • Voice',
         adminPin: '1234',
-        masterQrValue: DEFAULT_MASTER_QR,
+        masterQrValue: getSmartDefaultQr(),
         autoResetSec: 15,
         blockDuplicateName: false,
         enableBeep: true,
@@ -78,7 +86,7 @@
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
       const def = createDefaultState();
-      return {
+      const merged = {
         ...def,
         ...parsed,
         settings: { ...def.settings, ...(parsed.settings || {}) },
@@ -86,6 +94,14 @@
         votes: Array.isArray(parsed.votes) ? parsed.votes : [],
         slipCounter: Number(parsed.slipCounter) || 0,
       };
+      // Auto-upgrade plain-text default QR to live URL when opened over http/https (for mobile camera scanning)
+      if (
+        /^https?:$/i.test(window.location.protocol) &&
+        (!merged.settings.masterQrValue || merged.settings.masterQrValue === DEFAULT_MASTER_QR)
+      ) {
+        merged.settings.masterQrValue = getSmartDefaultQr();
+      }
+      return merged;
     } catch {
       return createDefaultState();
     }
@@ -161,7 +177,7 @@
       const qr = window.qrcode(0, 'M');
       qr.addData(String(text));
       qr.make();
-      const tag = qr.createSvgTag({ scalable: true, margin: 1 });
+      const tag = qr.createSvgTag({ scalable: true, margin: 3 });
       return tag.replace('<svg ', `<svg width="${sizePx}" height="${sizePx}" `);
     } catch {
       return `<div style="font-size:11px;">QR Error</div>`;
@@ -396,11 +412,11 @@
   }
 
   function renderMasterQrVisuals() {
-    const val = state.settings.masterQrValue || DEFAULT_MASTER_QR;
-    $('masterQrMainBox').innerHTML = generateQrSvg(val, 210);
+    const val = state.settings.masterQrValue || getSmartDefaultQr();
+    $('masterQrMainBox').innerHTML = generateQrSvg(val, 220);
     $('masterQrCodeLabel').textContent = val;
     if ($('adminMasterQrPreview')) {
-      $('adminMasterQrPreview').innerHTML = generateQrSvg(val, 190);
+      $('adminMasterQrPreview').innerHTML = generateQrSvg(val, 200);
       $('adminMasterQrText').textContent = val;
     }
   }
