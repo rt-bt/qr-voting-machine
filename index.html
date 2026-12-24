@@ -400,7 +400,7 @@
 
       <div class="admin-tabs" role="tablist">
         <button class="tab-btn active" data-tab="tabResults">🏆 Winner &amp; Results</button>
-        <button class="tab-btn" data-tab="tabWhoVoted">👥 Voter Log</button>
+        <button class="tab-btn" data-tab="tabWhoVoted">👥 Voters Who Voted</button>
         <button class="tab-btn" data-tab="tabCandidates">🧑 Candidates</button>
         <button class="tab-btn" data-tab="tabMasterQr">🎫 Master QR Code</button>
         <button class="tab-btn" data-tab="tabSettings">🔊 Voice &amp; Printer</button>
@@ -440,47 +440,41 @@
           </div>
           <div id="resultsChartBox" class="results-list"></div>
 
-          <div class="section-bar mt-16">
-            <h3>👥 Recent Votes (Who Voted For Whom)</h3>
-            <button id="btnGotoAllVoterLog" class="link-btn">View Full Log &amp; Filter →</button>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Slip</th>
-                  <th>Voter Name</th>
-                  <th>Voted For</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody id="recentVotesBody"></tbody>
-            </table>
+          <div class="secret-ballot-note mt-16">
+            <div>
+              <strong>🔒 Secret Ballot Active</strong>
+              <p class="muted small">Vote choices are stored anonymously. Nobody can see who voted for whom. Open <strong>Voters Who Voted</strong> to see participation only.</p>
+            </div>
+            <button id="btnGotoAllVoterLog" class="btn btn-outline btn-sm">👥 View Voters Who Voted →</button>
           </div>
         </div>
 
-        <!-- TAB 2: VOTER LOG -->
+        <!-- TAB 2: VOTERS WHO VOTED (NO CANDIDATE REVEALED) -->
         <div id="tabWhoVoted" class="tab-pane">
+          <div class="secret-ballot-note" style="margin-bottom:12px;">
+            <div>
+              <strong>👥 Participation List Only</strong>
+              <p class="muted small">This section only shows <em>who</em> has voted — candidate selections are kept strictly private.</p>
+            </div>
+            <span class="badge badge-green" id="voterRollCountBadge">0 Voted</span>
+          </div>
+
           <div class="section-bar">
             <div class="filter-bar">
-              <input type="text" id="logSearchInput" placeholder="Search voter name, note, or slip no..." />
-              <select id="logCandidateFilter">
-                <option value="">All Candidates</option>
-              </select>
+              <input type="text" id="logSearchInput" placeholder="Search voter name, mobile, or ward..." />
             </div>
-            <button id="btnExportLogCsv" class="btn btn-primary btn-sm">⬇ Export Voter Log CSV</button>
+            <button id="btnExportLogCsv" class="btn btn-primary btn-sm">⬇ Export Voter List CSV</button>
           </div>
 
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Slip No</th>
+                  <th>#</th>
                   <th>Voter Name</th>
                   <th>Mobile / Ward</th>
-                  <th>Voted For (Candidate)</th>
                   <th>Date &amp; Time</th>
-                  <th>Action</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody id="logsTableBody"></tbody>

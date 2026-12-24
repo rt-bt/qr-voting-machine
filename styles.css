@@ -3050,3 +3050,23 @@ input:focus, textarea:focus, select:focus {
 .footer-credit span {
   color: #facc15;
 }
+
+/* Secret Ballot Notice Box */
+.secret-ballot-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  border: 1.5px solid #bbf7d0;
+  background: #f0fdf4;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.secret-ballot-note strong {
+  color: #166534;
+  font-size: 14px;
+}
+.secret-ballot-note p {
+  margin: 2px 0 0;
+}

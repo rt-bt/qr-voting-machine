@@ -46,12 +46,14 @@
         enableNota: true,
       },
       candidates: [
-        { id: 'cand_1', name: 'Vikas Yadav', party: 'Uday Party', symbol: '☀️', image: null },
-        { id: 'cand_2', name: 'Ananya Patel', party: 'Pragati Manch', symbol: '🌿', image: null },
-        { id: 'cand_3', name: 'Rajesh Mehta', party: 'Janta Ekta', symbol: '🔔', image: null },
-        { id: 'cand_4', name: 'Meera Joshi', party: 'Naya Savera', symbol: '⭐', image: null },
+        { id: 'cand_1', name: 'Vikas Yadav', party: 'Uday Party', symbol: '☀️', image: null, photo: null },
+        { id: 'cand_2', name: 'Ananya Patel', party: 'Pragati Manch', symbol: '🌿', image: null, photo: null },
+        { id: 'cand_3', name: 'Rajesh Mehta', party: 'Janta Ekta', symbol: '🔔', image: null, photo: null },
+        { id: 'cand_4', name: 'Meera Joshi', party: 'Naya Savera', symbol: '⭐', image: null, photo: null },
       ],
-      votes: [], // { slipNo, timestamp, voterName, voterNote, candidateId, candidateName, party, symbol, image, hash }
+      // Secret Ballot: voter participation and candidate counts are strictly decoupled
+      voterRoll: [],    // { serial, voterName, voterNote, timestamp }
+      ballotCounts: {}, // { [candidateId]: count }
       slipCounter: 0,
     };
   }
@@ -96,9 +98,30 @@
         ...parsed,
         settings: { ...def.settings, ...(parsed.settings || {}) },
         candidates: Array.isArray(parsed.candidates) ? parsed.candidates : def.candidates,
-        votes: Array.isArray(parsed.votes) ? parsed.votes : [],
+        voterRoll: Array.isArray(parsed.voterRoll) ? parsed.voterRoll : [],
+        ballotCounts: parsed.ballotCounts && typeof parsed.ballotCounts === 'object' ? { ...parsed.ballotCounts } : {},
         slipCounter: Number(parsed.slipCounter) || 0,
       };
+
+      // One-time privacy migration: decouple legacy linked votes into anonymous ballotCounts + voterRoll
+      if (Array.isArray(parsed.votes) && parsed.votes.length > 0) {
+        parsed.votes.forEach((v, idx) => {
+          const cid = v.candidateId;
+          if (cid) {
+            merged.ballotCounts[cid] = (Number(merged.ballotCounts[cid]) || 0) + 1;
+          }
+          merged.voterRoll.push({
+            serial: parsed.votes.length - idx,
+            voterName: v.voterName || 'Voter',
+            voterNote: v.voterNote || '',
+            timestamp: v.timestamp || Date.now(),
+          });
+        });
+        delete merged.votes;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}
+      } else {
+        delete merged.votes;
+      }
 
       // Auto-upgrade plain-text default QR to live URL when hosted over http/https
       if (
@@ -108,7 +131,7 @@
         merged.settings.masterQrValue = getSmartDefaultQr();
       }
 
-      // Migrate previous non-English default strings to clean English
+      // Migrate previous defaults cleanly
       if (!merged.settings.adminPin || merged.settings.adminPin === '1234') {
         merged.settings.adminPin = def.settings.adminPin;
       }
@@ -121,11 +144,6 @@
       if (merged.settings.electionSubtitle === 'Single QR Scan • Mark & Vote • Print Vote Paper • Voice') {
         merged.settings.electionSubtitle = def.settings.electionSubtitle;
       }
-      merged.votes.forEach((v) => {
-        if (v.candidateId === 'NOTA' && v.candidateName === 'NOTA (इनमें से कोई नहीं)') {
-          v.candidateName = 'NOTA (None of the Above)';
-        }
-      });
 
       return merged;
     } catch {
@@ -365,28 +383,17 @@
     return list;
   }
 
+  function getTotalBallotCount() {
+    return Object.values(state.ballotCounts || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+  }
+
   function computeTallies() {
-    const map = new Map();
-    getAllBallotChoices().forEach((c) => {
-      map.set(c.id, { ...c, votes: 0 });
-    });
-
-    state.votes.forEach((v) => {
-      if (!map.has(v.candidateId)) {
-        map.set(v.candidateId, {
-          id: v.candidateId,
-          name: v.candidateName,
-          party: v.party,
-          symbol: v.symbol || '🗳️',
-          image: v.image || null,
-          isNota: v.candidateId === 'NOTA',
-          votes: 0,
-        });
-      }
-      map.get(v.candidateId).votes += 1;
-    });
-
-    return [...map.values()].sort((a, b) => b.votes - a.votes);
+    const counts = state.ballotCounts || {};
+    const list = getAllBallotChoices().map((c) => ({
+      ...c,
+      votes: Number(counts[c.id]) || 0,
+    }));
+    return list.sort((a, b) => b.votes - a.votes);
   }
 
   function downloadFile(filename, content, mimeType) {
@@ -566,7 +573,7 @@
   }
 
   function updateHeaderStats() {
-    $('headerTotalVotes').textContent = state.votes.length;
+    $('headerTotalVotes').textContent = getTotalBallotCount();
   }
 
   function renderMasterQrVisuals() {
@@ -946,7 +953,7 @@
     }
 
     if (state.settings.blockDuplicateName) {
-      const exists = state.votes.find(
+      const exists = state.voterRoll.find(
         (v) => v.voterName.trim().toLowerCase() === name.toLowerCase()
       );
       if (exists) {
@@ -1071,7 +1078,14 @@
       hash,
     };
 
-    state.votes.unshift(record);
+    // Secret Ballot storage: record participation separately from anonymous candidate tally
+    state.voterRoll.unshift({
+      serial: state.slipCounter,
+      voterName: currentVoter.name,
+      voterNote: currentVoter.note || '',
+      timestamp: now,
+    });
+    state.ballotCounts[cand.id] = (Number(state.ballotCounts[cand.id]) || 0) + 1;
     lastVoteRecord = record;
     saveState();
 
@@ -1259,7 +1273,7 @@
 
   function renderAdminResults() {
     const tallies = computeTallies();
-    const totalVotes = state.votes.length;
+    const totalVotes = getTotalBallotCount();
     const candidateRows = tallies.filter((t) => !t.isNota);
     const topVotes = candidateRows.length ? candidateRows[0].votes : 0;
     const runners = candidateRows.filter((t) => t.votes === topVotes && topVotes > 0);
@@ -1349,85 +1363,42 @@
         `;
       })
       .join('');
-
-    // Recent Votes preview
-    const rbody = $('recentVotesBody');
-    if (!state.votes.length) {
-      rbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:16px;" class="muted">No votes recorded yet.</td></tr>`;
-    } else {
-      rbody.innerHTML = state.votes
-        .slice(0, 8)
-        .map(
-          (v) => `
-          <tr>
-            <td><strong>${escapeHtml(v.slipNo)}</strong></td>
-            <td><strong>${escapeHtml(v.voterName)}</strong>${v.voterNote ? `<div class="muted small">${escapeHtml(v.voterNote)}</div>` : ''}</td>
-            <td><span class="cand-badge-inline">${renderSymbolHtml(v)} ${escapeHtml(v.candidateName)}</span></td>
-            <td class="small muted">${escapeHtml(formatDateTime(v.timestamp).time)}</td>
-          </tr>
-        `
-        )
-        .join('');
-    }
   }
 
   function renderAdminWhoVoted() {
-    const sel = $('logCandidateFilter');
-    const currentFilter = sel.value;
-    const choices = getAllBallotChoices();
-    sel.innerHTML = `<option value="">All Candidates</option>` +
-      choices.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
-    sel.value = currentFilter;
+    const roll = state.voterRoll || [];
+    if ($('voterRollCountBadge')) {
+      $('voterRollCountBadge').textContent = `${roll.length} Voted`;
+    }
 
     const q = ($('logSearchInput').value || '').trim().toLowerCase();
-    const filtered = state.votes.filter((v) => {
-      if (currentFilter && v.candidateId !== currentFilter) return false;
+    const filtered = roll.filter((v) => {
       if (!q) return true;
       return (
-        v.voterName.toLowerCase().includes(q) ||
-        (v.voterNote || '').toLowerCase().includes(q) ||
-        v.slipNo.toLowerCase().includes(q) ||
-        v.candidateName.toLowerCase().includes(q)
+        String(v.voterName || '').toLowerCase().includes(q) ||
+        String(v.voterNote || '').toLowerCase().includes(q)
       );
     });
 
     const tbody = $('logsTableBody');
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;" class="muted">No vote records found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;" class="muted">No voters have cast a vote yet.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = filtered
       .map(
-        (v) => `
+        (v, idx) => `
         <tr>
-          <td><strong>${escapeHtml(v.slipNo)}</strong></td>
+          <td><strong>#${v.serial || (filtered.length - idx)}</strong></td>
           <td><strong>${escapeHtml(v.voterName)}</strong></td>
           <td>${escapeHtml(v.voterNote || '-')}</td>
-          <td>
-            <span class="cand-badge-inline">${renderSymbolHtml(v)} ${escapeHtml(v.candidateName)}</span>
-            <div class="muted small">${escapeHtml(v.party)}</div>
-          </td>
           <td class="small">${escapeHtml(formatDateTime(v.timestamp).full)}</td>
-          <td>
-            <button class="btn btn-danger-outline btn-sm" data-del-vote="${escapeHtml(v.slipNo)}" title="Remove vote">✕</button>
-          </td>
+          <td><span class="badge badge-green">✓ Voted</span></td>
         </tr>
       `
       )
       .join('');
-
-    tbody.querySelectorAll('[data-del-vote]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const slip = b.dataset.delVote;
-        if (!confirm(`Delete vote record for Slip ${slip}?`)) return;
-        state.votes = state.votes.filter((x) => x.slipNo !== slip);
-        saveState();
-        renderAdminWhoVoted();
-        renderAdminResults();
-        showToast('Vote removed and winner updated.');
-      });
-    });
   }
 
   function renderSymbolPicker() {
@@ -1646,8 +1617,9 @@
     });
 
     $('btnResetVotesOnly').addEventListener('click', () => {
-      if (!confirm('Reset all votes? (Your candidate list will remain saved.)')) return;
-      state.votes = [];
+      if (!confirm('Reset all votes and voter participation list? (Your candidate list will remain saved.)')) return;
+      state.voterRoll = [];
+      state.ballotCounts = {};
       state.slipCounter = 0;
       saveState();
       renderAdminResults();
@@ -1656,23 +1628,20 @@
       showToast('All votes have been reset.');
     });
 
-    // Admin Voter Log filters & CSV
+    // Admin Voters Who Voted (Participation only — secret ballot)
     $('logSearchInput').addEventListener('input', renderAdminWhoVoted);
-    $('logCandidateFilter').addEventListener('change', renderAdminWhoVoted);
     $('btnExportLogCsv').addEventListener('click', () => {
-      const rows = [['Slip No', 'Voter Name', 'Mobile / Ward', 'Candidate Voted', 'Party', 'Date & Time', 'Ref Hash']];
-      state.votes.forEach((v) =>
+      const rows = [['No', 'Voter Name', 'Mobile / Ward', 'Date & Time', 'Status']];
+      (state.voterRoll || []).forEach((v, idx) =>
         rows.push([
-          v.slipNo,
+          v.serial || ((state.voterRoll.length || 0) - idx),
           v.voterName,
           v.voterNote || '',
-          v.candidateName,
-          v.party,
           formatDateTime(v.timestamp).full,
-          v.hash,
+          'Voted',
         ])
       );
-      downloadFile('voter-log.csv', rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+      downloadFile('voters-who-voted.csv', rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
     });
 
     // Admin Candidates (Add & Edit)
@@ -1723,17 +1692,6 @@
           cand.symbol = symbol;
           cand.image = uploadedCandImage;
           cand.photo = uploadedCandPhoto;
-
-          // Sync updated candidate details to existing vote records
-          state.votes.forEach((v) => {
-            if (v.candidateId === cand.id) {
-              v.candidateName = name;
-              v.party = party;
-              v.symbol = symbol;
-              v.image = uploadedCandImage;
-              v.photo = uploadedCandPhoto;
-            }
-          });
           showToast('✅ Candidate updated!');
         }
       } else {
@@ -1845,10 +1803,32 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result));
-          if (!parsed || !Array.isArray(parsed.candidates) || !Array.isArray(parsed.votes)) {
+          if (!parsed || !Array.isArray(parsed.candidates)) {
             throw new Error('Invalid');
           }
-          state = { ...createDefaultState(), ...parsed };
+          const def = createDefaultState();
+          const restored = {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}) },
+            voterRoll: Array.isArray(parsed.voterRoll) ? parsed.voterRoll : [],
+            ballotCounts: parsed.ballotCounts && typeof parsed.ballotCounts === 'object' ? { ...parsed.ballotCounts } : {},
+          };
+          if (Array.isArray(parsed.votes) && parsed.votes.length > 0) {
+            parsed.votes.forEach((v, idx) => {
+              if (v.candidateId) {
+                restored.ballotCounts[v.candidateId] = (Number(restored.ballotCounts[v.candidateId]) || 0) + 1;
+              }
+              restored.voterRoll.push({
+                serial: parsed.votes.length - idx,
+                voterName: v.voterName || 'Voter',
+                voterNote: v.voterNote || '',
+                timestamp: v.timestamp || Date.now(),
+              });
+            });
+            delete restored.votes;
+          }
+          state = restored;
           saveState();
           applySettingsToUi();
           renderAdminResults();
