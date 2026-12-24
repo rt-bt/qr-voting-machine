@@ -215,50 +215,64 @@
       </div>
     </section>
 
-    <!-- STEP 3: Candidate List (Mark & Vote) -->
+    <!-- STEP 3: Authentic Indian EVM Ballot Unit -->
     <section id="ballotView" class="evm-layout hidden">
-      <div class="verified-banner">
-        <div class="vb-left">
-          <span class="vb-avatar">👤</span>
-          <div>
-            <div class="vb-tag">✅ VOTER READY</div>
-            <div class="vb-name" id="activeVoterName">Rahul Sharma</div>
-            <div class="vb-meta" id="activeVoterMeta">Mark your preferred candidate and click Cast Vote below</div>
-          </div>
+      <div class="evm-voter-strip">
+        <div class="evs-left">
+          <span class="evs-dot"></span>
+          <span>Voter: <strong id="activeVoterName">Rahul Sharma</strong></span>
+          <span class="evs-sep">|</span>
+          <span id="activeVoterMeta" class="evs-meta">Press the BLUE button next to your chosen candidate to cast your vote</span>
         </div>
-        <button id="btnCancelBallot" class="btn btn-outline-light btn-sm">
+        <button id="btnCancelBallot" class="btn btn-secondary btn-sm">
           ✕ Cancel
         </button>
       </div>
 
-      <div class="evm-bu evm-bu-wide" aria-label="Candidate Ballot List">
-        <div class="evm-bu-top">
-          <div class="evm-bu-title">
-            <span class="evm-hi">DIGITAL BALLOT</span>
-            <span class="evm-en">CANDIDATE LIST — MARK &amp; VOTE</span>
+      <div class="real-evm-shell" id="realEvmShell" aria-label="Electronic Voting Machine Ballot Unit">
+        <!-- Corner hardware screws -->
+        <span class="evm-screw tl" aria-hidden="true"></span>
+        <span class="evm-screw tr" aria-hidden="true"></span>
+        <span class="evm-screw bl" aria-hidden="true"></span>
+        <span class="evm-screw br" aria-hidden="true"></span>
+
+        <!-- Top Molded Header Bar -->
+        <div class="real-evm-topbar">
+          <div class="real-evm-ready">
+            <span class="evm-lamp evm-lamp-green on" id="evmReadyLamp"></span>
+            <span class="real-evm-label">READY</span>
           </div>
-          <div class="evm-ready-box">
-            <span class="ready-label">READY</span>
-            <span class="led led-green on"></span>
+          <div class="real-evm-brand">
+            <img src="school-logo.jpg" alt="School Logo" class="evm-top-logo" />
+            <div>
+              <div class="real-evm-title">ELECTRONIC VOTING MACHINE</div>
+              <div class="real-evm-sub">BALLOT UNIT • BU-01</div>
+            </div>
+          </div>
+          <div class="real-evm-unit-tag" id="evmUnitBadge">UNLOCKED</div>
+        </div>
+
+        <!-- Column Headers -->
+        <div class="real-evm-colhead">
+          <div class="colh-paper">
+            <span class="colh-sno">S.No.</span>
+            <span class="colh-name">Candidate Name &amp; Group</span>
+            <span class="colh-sym">Symbol</span>
+          </div>
+          <div class="colh-panel">
+            <span class="colh-led">Lamp</span>
+            <span class="colh-btn">Vote Button</span>
           </div>
         </div>
 
-        <div class="evm-bu-note">
-          Step 1: Click a candidate row to <strong>✓ MARK</strong> &nbsp;•&nbsp;
-          Step 2: Click <strong>CAST VOTE</strong> below
-        </div>
+        <!-- Two-Column Ballot Rows (Paper Sheet | Hardware Switch Bezel) -->
+        <div id="ballotRowsContainer" class="real-evm-rows"></div>
 
-        <!-- Candidate rows injected by JS -->
-        <div id="ballotRowsContainer" class="ballot-rows"></div>
-
-        <!-- Bottom Submit Vote Bar -->
-        <div class="ballot-submit-bar">
-          <div class="selected-summary" id="selectedSummary">
-            <span class="muted-light">No candidate marked yet.</span>
-          </div>
-          <button id="btnCastVote" class="btn btn-success btn-vote-submit" disabled>
-            🗳️ Cast Vote →
-          </button>
+        <!-- Bottom Embossed Steel Plate -->
+        <div class="real-evm-bottom">
+          <span>UNIT: BU-QR-01</span>
+          <span id="evmStatusPlate" class="evm-status-plate">READY — PRESS BLUE BUTTON TO VOTE</span>
+          <span class="evm-seal-badge">SEALED ✓</span>
         </div>
       </div>
     </section>

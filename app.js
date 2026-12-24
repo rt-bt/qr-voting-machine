@@ -61,6 +61,7 @@
   // Active voting session state
   let currentVoter = null; // { name, note }
   let markedCandidateId = null;
+  let voteCasting = false;
   let lastVoteRecord = null;
   let resetTimerId = null;
   let resetRemaining = 0;
@@ -902,13 +903,21 @@
   }
 
   function openBallotStep() {
+    voteCasting = false;
     $('activeVoterName').textContent = currentVoter.name;
     $('activeVoterMeta').textContent = currentVoter.note
-      ? `${currentVoter.note} • Mark your preferred candidate and click Cast Vote below`
-      : 'Mark your preferred candidate and click Cast Vote below';
+      ? `${currentVoter.note} • Press the BLUE button next to your chosen candidate to vote`
+      : 'Press the BLUE button next to your chosen candidate to cast your vote';
+
+    // Reset EVM hardware indicators to READY state
+    $('evmReadyLamp').classList.add('on');
+    $('evmUnitBadge').textContent = 'UNLOCKED';
+    $('evmUnitBadge').classList.remove('locked');
+    $('evmStatusPlate').textContent = 'READY — PRESS BLUE BUTTON TO VOTE';
+    $('evmStatusPlate').classList.remove('recorded');
+    $('btnCancelBallot').disabled = false;
 
     renderBallotRows();
-    updateSelectedSummary();
     showStep(3);
   }
 
@@ -916,68 +925,70 @@
     const box = $('ballotRowsContainer');
     const items = getAllBallotChoices();
     if (!items.length) {
-      box.innerHTML = `<div style="padding:26px;text-align:center;" class="muted">No candidates found. Add candidates from the Admin Panel.</div>`;
+      box.innerHTML = `<div style="padding:26px;text-align:center;background:#fff;" class="muted">No candidates found. Add candidates from the Admin Panel.</div>`;
       return;
     }
 
     box.innerHTML = items
-      .map((c) => {
-        const isMarked = markedCandidateId === c.id;
-        return `
-          <div class="ballot-row markable-row ${c.isNota ? 'nota-row' : ''} ${isMarked ? 'marked' : ''}" data-cand-row="${escapeHtml(c.id)}" role="radio" aria-checked="${isMarked}" tabindex="0">
-            <div class="b-serial">${c.serial}</div>
-            <div class="b-info">
-              <div class="b-name">${escapeHtml(c.name)}</div>
-              <div class="b-party">${escapeHtml(c.party)}</div>
+      .map((c) => `
+        <div class="real-evm-row ${c.isNota ? 'nota-evm-row' : ''}" data-cand-row="${escapeHtml(c.id)}">
+          <div class="evm-paper-side">
+            <div class="evm-sno">${c.serial}</div>
+            <div class="evm-cand-block">
+              <div class="evm-cand-name">${escapeHtml(c.name)}</div>
+              <div class="evm-cand-party">${escapeHtml(c.party)}</div>
             </div>
-            <div class="b-symbol">${renderSymbolHtml(c)}</div>
-            <div class="b-led-wrap">
-              <span class="led led-red ${isMarked ? 'on' : ''}"></span>
+            <div class="evm-sym-box">${renderSymbolHtml(c)}</div>
+          </div>
+          <div class="evm-panel-side">
+            <div class="evm-led-cell">
+              <span class="evm-lamp evm-lamp-red" data-cand-led="${escapeHtml(c.id)}"></span>
             </div>
-            <button type="button" class="mark-pill" data-mark-btn="${escapeHtml(c.id)}">
-              ${isMarked ? '✓ MARKED' : '○ MARK'}
+            <button
+              type="button"
+              class="real-blue-btn"
+              data-vote-btn="${escapeHtml(c.id)}"
+              aria-label="Vote for ${escapeHtml(c.name)}"
+            >
+              VOTE
             </button>
           </div>
-        `;
-      })
+        </div>
+      `)
       .join('');
 
-    box.querySelectorAll('[data-cand-row]').forEach((row) => {
-      const select = () => {
-        markedCandidateId = row.dataset.candRow;
-        renderBallotRows();
-        updateSelectedSummary();
-      };
-      row.addEventListener('click', select);
-      row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          select();
-        }
-      });
+    box.querySelectorAll('[data-vote-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => handleEvmButtonPress(btn.dataset.voteBtn));
     });
   }
 
-  function updateSelectedSummary() {
-    const sum = $('selectedSummary');
-    const btn = $('btnCastVote');
-    if (!markedCandidateId) {
-      sum.innerHTML = `<span class="muted-light">No candidate marked yet.</span>`;
-      btn.disabled = true;
-      return;
-    }
-    const cand = getAllBallotChoices().find((c) => c.id === markedCandidateId);
-    if (!cand) return;
-    sum.innerHTML = `<span>Selected:</span> <strong style="color:#4ade80;">${escapeHtml(cand.symbol || '')} ${escapeHtml(cand.name)}</strong> <span class="muted-light">(${escapeHtml(cand.party)})</span>`;
-    btn.disabled = false;
-  }
-
-  /* ---------------- STEP 3 -> STEP 4: Cast Vote, Voice & Receipt ---------------- */
-  function castVote() {
-    if (!currentVoter || !markedCandidateId) return;
-    const cand = getAllBallotChoices().find((c) => c.id === markedCandidateId);
+  function handleEvmButtonPress(candId) {
+    if (voteCasting || !currentVoter) return;
+    const cand = getAllBallotChoices().find((c) => c.id === candId);
     if (!cand) return;
 
+    // 1. Physically lock all buttons & show authentic EVM beep + red LED feedback
+    voteCasting = true;
+    markedCandidateId = candId;
+    ensureAudio();
+    $('btnCancelBallot').disabled = true;
+    $('evmReadyLamp').classList.remove('on');
+    $('evmUnitBadge').textContent = 'LOCKED';
+    $('evmUnitBadge').classList.add('locked');
+    $('evmStatusPlate').textContent = 'VOTE RECORDED — PRINTING VVPAT SLIP…';
+    $('evmStatusPlate').classList.add('recorded');
+
+    document.querySelectorAll('[data-vote-btn]').forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.voteBtn === candId) b.classList.add('pressed');
+    });
+
+    const led = document.querySelector(`[data-cand-led="${CSS.escape(candId)}"]`);
+    const row = document.querySelector(`[data-cand-row="${CSS.escape(candId)}"]`);
+    if (led) led.classList.add('on');
+    if (row) row.classList.add('evm-row-voted');
+
+    // 2. Record vote immediately
     const now = Date.now();
     state.slipCounter += 1;
     const slipNo = '#' + String(state.slipCounter).padStart(4, '0');
@@ -1000,27 +1011,29 @@
     lastVoteRecord = record;
     saveState();
 
-    populateReceiptScreen(record);
-    showStep(4);
+    // 3. Play authentic long Indian EVM Beep right on button press
+    playEvmBeep(1100);
 
-    // Trigger fresh slip slide animation
-    const wrap = $('vvpatPaperWrap');
-    wrap.classList.add('hidden');
-    void wrap.offsetWidth;
-    wrap.classList.remove('hidden');
+    // 4. After the 1.15s LED/beep hold, transition to VVPAT Slip + Voice Confirmation
+    setTimeout(() => {
+      if (lastVoteRecord !== record) return;
+      populateReceiptScreen(record);
+      showStep(4);
 
-    // Play EVM Beep + Voice announcement
-    playEvmBeep(950);
-    const voiceMsg = formatVoiceMessage(state.settings.voiceTemplate, record.voterName);
-    $('voiceMsgText').textContent = voiceMsg;
-    setTimeout(() => speakText(voiceMsg), 800);
+      const wrap = $('vvpatPaperWrap');
+      wrap.classList.add('hidden');
+      void wrap.offsetWidth;
+      wrap.classList.remove('hidden');
 
-    // Optional auto-print
-    if (state.settings.autoPrint) {
-      setTimeout(() => printVotePaper(record), 1250);
-    }
+      const voiceMsg = formatVoiceMessage(state.settings.voiceTemplate, record.voterName);
+      $('voiceMsgText').textContent = voiceMsg;
+      speakText(voiceMsg);
 
-    startResetTimerIfEnabled();
+      if (state.settings.autoPrint) {
+        setTimeout(() => printVotePaper(record), 1200);
+      }
+      startResetTimerIfEnabled();
+    }, 1150);
   }
 
   function populateReceiptScreen(rec) {
@@ -1510,9 +1523,10 @@
       submitVoterName();
     });
 
-    // Step 3: Mark & Vote
-    $('btnCancelBallot').addEventListener('click', returnToScanStep);
-    $('btnCastVote').addEventListener('click', castVote);
+    // Step 3: Authentic EVM Ballot Unit
+    $('btnCancelBallot').addEventListener('click', () => {
+      if (!voteCasting) returnToScanStep();
+    });
 
     // Step 4: Receipt, Voice & Print
     $('btnPrintSlip').addEventListener('click', () => printVotePaper(lastVoteRecord));
@@ -1648,9 +1662,8 @@
       resetCandidateForm();
       renderAdminResults();
       renderAdminWhoVoted();
-      if (!$('ballotView').classList.contains('hidden')) {
+      if (!$('ballotView').classList.contains('hidden') && !voteCasting) {
         renderBallotRows();
-        updateSelectedSummary();
       }
     });
 
