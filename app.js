@@ -44,8 +44,8 @@
         voiceLang: 'kn-IN',
         voiceTemplate: VOICE_PRESETS['kn-IN'],
         voiceName: '',
-        voiceRate: 0.95,
-        voicePitch: 1.0,
+        voiceRate: 0.90,
+        voicePitch: 1.05,
         slipWidth: '58',
         autoPrint: false,
         showVoterOnSlip: true,
@@ -503,6 +503,153 @@
     });
   }
 
+  /* ---------------- Real Human Voice Store (IndexedDB) ---------------- */
+  const AUDIO_DB_NAME = 'qr_evm_audio_db';
+  const AUDIO_STORE = 'clips';
+  const CUSTOM_AUDIO_KEY = 'confirm_voice';
+  let customAudioBlobUrl = null;
+  let customAudioEl = null;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+
+  function openAudioDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = window.indexedDB.open(AUDIO_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(AUDIO_STORE)) {
+          db.createObjectStore(AUDIO_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveCustomAudioBlob(blob) {
+    const db = await openAudioDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(AUDIO_STORE, 'readwrite');
+      tx.objectStore(AUDIO_STORE).put(blob, CUSTOM_AUDIO_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    if (customAudioBlobUrl) URL.revokeObjectURL(customAudioBlobUrl);
+    customAudioBlobUrl = URL.createObjectURL(blob);
+    updateCustomAudioUi();
+  }
+
+  async function loadCustomAudioBlob() {
+    try {
+      const db = await openAudioDb();
+      const blob = await new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE, 'readonly');
+        const req = tx.objectStore(AUDIO_STORE).get(CUSTOM_AUDIO_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      if (blob) {
+        if (customAudioBlobUrl) URL.revokeObjectURL(customAudioBlobUrl);
+        customAudioBlobUrl = URL.createObjectURL(blob);
+      }
+    } catch {
+      customAudioBlobUrl = null;
+    }
+    updateCustomAudioUi();
+  }
+
+  async function clearCustomAudioBlob() {
+    try {
+      const db = await openAudioDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(AUDIO_STORE, 'readwrite');
+        tx.objectStore(AUDIO_STORE).delete(CUSTOM_AUDIO_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {}
+    if (customAudioBlobUrl) {
+      URL.revokeObjectURL(customAudioBlobUrl);
+      customAudioBlobUrl = null;
+    }
+    updateCustomAudioUi();
+  }
+
+  function updateCustomAudioUi() {
+    const badge = $('customAudioBadge');
+    const prev = $('btnPreviewCustomVoice');
+    const rem = $('btnRemoveCustomVoice');
+    if (!badge) return;
+    if (customAudioBlobUrl) {
+      badge.textContent = '✅ Human Audio Active';
+      badge.className = 'badge badge-green';
+      prev?.classList.remove('hidden');
+      rem?.classList.remove('hidden');
+    } else {
+      badge.textContent = 'Not Set';
+      badge.className = 'badge badge-navy';
+      prev?.classList.add('hidden');
+      rem?.classList.add('hidden');
+    }
+  }
+
+  function playCustomHumanAudio(force = false) {
+    if (!customAudioBlobUrl) return false;
+    if (!force && (state.settings.soundMuted || !state.settings.enableVoice)) return true;
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (customAudioEl) {
+        customAudioEl.pause();
+        customAudioEl.currentTime = 0;
+      }
+      customAudioEl = new Audio(customAudioBlobUrl);
+      customAudioEl.volume = 1.0;
+      customAudioEl.play().catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function startVoiceRecording() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      showToast('Mic recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+        await saveCustomAudioBlob(blob);
+        showToast('✅ Real human voice recorded & saved!');
+      };
+      mediaRecorder.start();
+      $('btnRecordVoice').classList.add('hidden');
+      $('btnStopRecordVoice').classList.remove('hidden');
+      showToast('🎙️ Recording… speak clearly in Kannada, then click Stop.');
+    } catch {
+      showToast('Microphone permission denied.');
+    }
+  }
+
+  function stopVoiceRecording() {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+    }
+    $('btnRecordVoice').classList.remove('hidden');
+    $('btnStopRecordVoice').classList.add('hidden');
+  }
+
   /* ---------------- Voice Synthesis ---------------- */
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
@@ -518,24 +665,30 @@
     }
     const lang = targetLang || state.settings.voiceLang || 'kn-IN';
     if (/^kn/i.test(lang)) {
+      // Strictly prefer Natural / Female Kannada voices (e.g. Microsoft Sapna Online Natural, Google ಕನ್ನಡ)
       return (
+        availableVoices.find((v) => /sapna/i.test(v.name) && /natural|online/i.test(v.name)) ||
+        availableVoices.find((v) => /sapna/i.test(v.name)) ||
+        availableVoices.find((v) => /^kn[-_]IN/i.test(v.lang) && /natural|online|female|google/i.test(v.name)) ||
         availableVoices.find((v) => /^kn[-_]IN/i.test(v.lang)) ||
         availableVoices.find((v) => /^kn/i.test(v.lang)) ||
-        availableVoices.find((v) => /kannada|gagan|sapna/i.test(v.name)) ||
+        availableVoices.find((v) => /kannada/i.test(v.name)) ||
         null
       );
     }
     if (/^hi/i.test(lang)) {
       return (
+        availableVoices.find((v) => /^hi[-_]IN/i.test(v.lang) && /swara|natural|online|female|google|kalpana/i.test(v.name)) ||
         availableVoices.find((v) => /^hi[-_]IN/i.test(v.lang)) ||
+        availableVoices.find((v) => /^en[-_]IN/i.test(v.lang) && /neerja|heera|female|natural/i.test(v.name)) ||
         availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
-        availableVoices.find((v) => /hindi|india|heera|kalpana|ravi/i.test(v.name)) ||
         null
       );
     }
     return (
+      availableVoices.find((v) => /^en[-_]IN/i.test(v.lang) && /neerja|heera|female|natural/i.test(v.name)) ||
       availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
-      availableVoices.find((v) => /^en[-_]US/i.test(v.lang)) ||
+      availableVoices.find((v) => /^en[-_]US/i.test(v.lang) && /aria|jenny|samantha|female|natural/i.test(v.name)) ||
       availableVoices.find((v) => /^en[-_]GB/i.test(v.lang)) ||
       availableVoices.find((v) => /^en/i.test(v.lang)) ||
       availableVoices[0]
@@ -550,11 +703,12 @@
       note.textContent = '';
       return;
     }
-    const hasNativeKn = availableVoices.some((v) => /^kn/i.test(v.lang) || /kannada|gagan|sapna/i.test(v.name));
+    const hasNativeKn = availableVoices.some((v) => /^kn/i.test(v.lang) || /kannada|sapna/i.test(v.name));
     if (hasNativeKn) {
-      note.textContent = '✅ Native Kannada voice detected on this device.';
+      const best = getPreferredVoice('kn-IN');
+      note.textContent = `✅ Native Kannada voice detected: ${best ? best.name : 'kn-IN'}`;
     } else {
-      note.textContent = 'ℹ️ No native Kannada voice installed on this PC — Android/Chrome plays native Kannada; here Kannada pronunciation fallback will be used.';
+      note.textContent = 'ℹ️ For the most natural Kannada female voice, upload/record a real audio clip above — or open this site in Microsoft Edge (Sapna Natural) / Android Chrome.';
     }
   }
 
@@ -583,8 +737,9 @@
       .replace(/\{name\}/gi, voterName || 'Voter');
   }
 
-  function speakText(message, force = false) {
+  function speakText(message, force = false, allowCustomAudio = false) {
     if (!force && (state.settings.soundMuted || !state.settings.enableVoice)) return;
+    if (allowCustomAudio && playCustomHumanAudio(force)) return;
     if (!('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
@@ -1174,7 +1329,7 @@
 
       const voiceMsg = formatVoiceMessage(state.settings.voiceTemplate, record.voterName);
       $('voiceMsgText').textContent = voiceMsg;
-      speakText(voiceMsg);
+      speakText(voiceMsg, false, true);
 
       if (state.settings.autoPrint) {
         setTimeout(() => printVotePaper(record), 1200);
@@ -1660,7 +1815,7 @@
     $('btnPrintSlip').addEventListener('click', () => printVotePaper(lastVoteRecord));
     $('btnReplayVoice').addEventListener('click', () => {
       if (lastVoteRecord) {
-        speakText(formatVoiceMessage(state.settings.voiceTemplate, lastVoteRecord.voterName), true);
+        speakText(formatVoiceMessage(state.settings.voiceTemplate, lastVoteRecord.voterName), true, true);
       }
     });
     $('btnNextVoter').addEventListener('click', returnToScanStep);
@@ -1837,6 +1992,26 @@
       showToast('Master QR reset to default!');
     });
 
+    // Custom Real Human Voice upload / mic record
+    $('customVoiceFileInput').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try {
+        await saveCustomAudioBlob(f);
+        showToast('✅ Real human voice uploaded! Playing automatically after each vote.');
+      } catch {
+        showToast('Could not save audio file.');
+      }
+      e.target.value = '';
+    });
+    $('btnRecordVoice').addEventListener('click', startVoiceRecording);
+    $('btnStopRecordVoice').addEventListener('click', stopVoiceRecording);
+    $('btnPreviewCustomVoice').addEventListener('click', () => playCustomHumanAudio(true));
+    $('btnRemoveCustomVoice').addEventListener('click', async () => {
+      await clearCustomAudioBlob();
+      showToast('Custom voice removed. Using browser voice.');
+    });
+
     // Settings tab
     $('setVoiceLang').addEventListener('change', (e) => {
       const lang = e.target.value;
@@ -1864,7 +2039,7 @@
       state.settings.voicePitch = Number($('setVoicePitch').value);
       state.settings.voiceName = $('setVoiceName').value;
       state.settings.voiceLang = $('setVoiceLang').value || 'kn-IN';
-      speakText(formatVoiceMessage($('setVoiceTemplate').value, 'Prashant Kulkarni'), true);
+      speakText(formatVoiceMessage($('setVoiceTemplate').value, 'Prashant Kulkarni'), true, true);
       state.settings.voiceRate = oldRate;
       state.settings.voicePitch = oldPitch;
       state.settings.voiceName = oldVoice;
@@ -1966,6 +2141,7 @@
     startClock();
     bindEvents();
     loadVoices();
+    loadCustomAudioBlob();
     if ('speechSynthesis' in window) {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }

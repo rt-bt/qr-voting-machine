@@ -653,7 +653,30 @@
                 <input type="checkbox" id="setEnableVoice" checked />
                 <span>Play Voice Confirmation after vote</span>
               </label>
-              <label class="field-label">Voice Language</label>
+
+              <!-- Real Human / Studio Female Kannada Voice -->
+              <div class="human-voice-box mt-8">
+                <div class="hvb-head">
+                  <strong>🎙️ Real Human Voice (Recommended)</strong>
+                  <span id="customAudioBadge" class="badge badge-navy">Not Set</span>
+                </div>
+                <p class="muted small">Upload a real female Kannada voice clip (MP3/WAV/M4A) or record directly with your mic to replace robotic browser TTS.</p>
+                <div class="btn-group mt-8">
+                  <label class="btn btn-success btn-sm file-btn">
+                    📁 Upload Voice Audio
+                    <input type="file" id="customVoiceFileInput" accept="audio/*" hidden />
+                  </label>
+                  <button type="button" id="btnRecordVoice" class="btn btn-accent btn-sm">🎙️ Record Mic</button>
+                  <button type="button" id="btnStopRecordVoice" class="btn btn-danger-outline btn-sm hidden">⏹ Stop</button>
+                  <button type="button" id="btnPreviewCustomVoice" class="btn btn-outline btn-sm hidden">▶ Preview</button>
+                  <button type="button" id="btnRemoveCustomVoice" class="btn btn-danger-outline btn-sm hidden">✕</button>
+                </div>
+                <div class="tip-box mt-8">
+                  <strong>Tip for Studio Voice:</strong> Record a teacher/student saying <em>"ಆತ್ಮೀಯ ಮತದಾರರೇ, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!"</em> — or generate a free Kannada female MP3 (<strong>Sapna Neural</strong>) and upload it here!
+                </div>
+              </div>
+
+              <label class="field-label">Fallback Browser Voice Language</label>
               <select id="setVoiceLang">
                 <option value="kn-IN">Kannada (ಕನ್ನಡ) — Default</option>
                 <option value="en-IN">English</option>
@@ -662,16 +685,16 @@
               <label class="field-label">Voice Message (<code>{name}</code> = voter name)</label>
               <input type="text" id="setVoiceTemplate" value="ಆತ್ಮೀಯ {name}, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!" />
               <p id="knVoiceStatusNote" class="muted small" style="margin:4px 0 0;"></p>
-              <label class="field-label">Voice Selection</label>
+              <label class="field-label">Female Voice Selection</label>
               <select id="setVoiceName"></select>
               <div class="form-grid-2 mt-8">
                 <div>
-                  <label class="field-label">Speed: <span id="lblVoiceRate">0.95</span></label>
-                  <input type="range" id="setVoiceRate" min="0.7" max="1.3" step="0.05" value="0.95" />
+                  <label class="field-label">Speed: <span id="lblVoiceRate">0.90</span></label>
+                  <input type="range" id="setVoiceRate" min="0.7" max="1.3" step="0.05" value="0.90" />
                 </div>
                 <div>
-                  <label class="field-label">Pitch: <span id="lblVoicePitch">1.0</span></label>
-                  <input type="range" id="setVoicePitch" min="0.7" max="1.3" step="0.05" value="1.0" />
+                  <label class="field-label">Pitch: <span id="lblVoicePitch">1.05</span></label>
+                  <input type="range" id="setVoicePitch" min="0.7" max="1.3" step="0.05" value="1.05" />
                 </div>
               </div>
               <button type="button" id="btnTestVoice" class="btn btn-primary btn-sm mt-8">🔊 Test Voice</button>
