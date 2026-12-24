@@ -2920,3 +2920,26 @@ input:focus, textarea:focus, select:focus {
   .real-evm-title { font-size: 11.5px; }
   .real-evm-topbar { flex-wrap: wrap; justify-content: center; }
 }
+
+/* App Bottom Credit Footer */
+.app-footer {
+  margin-top: 28px;
+  background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+  border-top: 4px solid #f59e0b;
+  padding: 20px 18px;
+  text-align: center;
+  color: #ffffff;
+  box-shadow: 0 -4px 16px rgba(9, 23, 58, 0.16);
+}
+
+.footer-credit {
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+
+.footer-credit span {
+  color: #facc15;
+}
