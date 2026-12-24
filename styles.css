@@ -1353,9 +1353,9 @@ input:focus, textarea:focus, select:focus {
 
 .pin-input {
   text-align: center;
-  font-size: 26px;
-  letter-spacing: 8px;
-  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 2px;
+  font-weight: 700;
   margin-top: 10px;
 }
 

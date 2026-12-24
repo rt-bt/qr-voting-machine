@@ -9,7 +9,7 @@ Zero-setup, **100% offline** Web Voting Machine jo seedhe browser me chalti hai!
 4. **Print Vote Paper & Voice:**
    - Asli EVM beep + voice announcement: **"Dear `<voter name>`, aapka vote confirm ho gaya"**
    - Screen par animated **Vote Paper (VVPAT Parchi)** aur **🖨️ Print Vote Paper** button (`58mm` / `80mm` thermal printer ya A4).
-5. **Admin Panel** (Default PIN: `1234`):
+5. **Admin Panel** (Password protected):
    - **🏆 Winner Banner:** Automatically batata hai **kaun winner hai** (ya tie hai) aur lead margin kitna hai
    - **📊 Kisko Kitna Vote Mila:** Sorted bar chart + exact counts & percentage + CSV Export
    - **👥 Kaun Kisko Vote Diya:** Complete searchable/filterable list (`Voter Name → Candidate Voted + Slip No + Time`) + CSV Export

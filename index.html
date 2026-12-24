@@ -373,10 +373,10 @@
     <div class="modal-backdrop" id="adminPinBackdrop"></div>
     <div class="modal-card modal-xs">
       <h3>🔒 Admin Access</h3>
-      <p class="muted small">Enter PIN to open Admin Panel (Default: <strong>1234</strong>)</p>
+      <p class="muted small">Enter password to open Admin Panel</p>
       <form id="adminPinForm">
-        <input type="password" id="adminPinInput" class="pin-input" maxlength="8" placeholder="••••" inputmode="numeric" />
-        <p id="adminPinError" class="error-text hidden">Incorrect PIN. Please try again.</p>
+        <input type="password" id="adminPinInput" class="pin-input" maxlength="32" placeholder="Enter password" autocomplete="current-password" />
+        <p id="adminPinError" class="error-text hidden">Incorrect password. Please try again.</p>
         <div class="modal-footer">
           <button type="button" id="btnCancelPin" class="btn btn-secondary">Cancel</button>
           <button type="submit" class="btn btn-primary">Unlock</button>
@@ -555,8 +555,8 @@
               <input type="text" id="setElectionTitle" />
               <label class="field-label">Subtitle</label>
               <input type="text" id="setElectionSubtitle" />
-              <label class="field-label">Admin PIN</label>
-              <input type="text" id="setAdminPin" maxlength="8" />
+              <label class="field-label">Admin Password</label>
+              <input type="password" id="setAdminPin" maxlength="32" placeholder="Enter new password" autocomplete="new-password" />
               <label class="field-label">Auto-Return to QR after Vote (seconds, 0 = Manual)</label>
               <input type="number" id="setAutoResetSec" min="0" max="60" value="15" />
               <label class="switch-label mt-8">

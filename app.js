@@ -28,7 +28,7 @@
       settings: {
         electionTitle: 'QR Electronic Voting Machine',
         electionSubtitle: 'Single QR Scan • Mark & Vote • Print Vote Slip • Voice',
-        adminPin: '1234',
+        adminPin: 'Uhtme@0808',
         masterQrValue: getSmartDefaultQr(),
         autoResetSec: 15,
         blockDuplicateName: false,
@@ -108,6 +108,9 @@
       }
 
       // Migrate previous non-English default strings to clean English
+      if (!merged.settings.adminPin || merged.settings.adminPin === '1234') {
+        merged.settings.adminPin = def.settings.adminPin;
+      }
       if (merged.settings.voiceTemplate === 'Dear {name}, aapka vote confirm ho gaya') {
         merged.settings.voiceTemplate = def.settings.voiceTemplate;
       }
@@ -1451,7 +1454,7 @@
     const s = state.settings;
     s.electionTitle = $('setElectionTitle').value.trim() || 'QR Electronic Voting Machine';
     s.electionSubtitle = $('setElectionSubtitle').value.trim() || 'Single QR Scan • Mark & Vote • Print Vote Slip • Voice';
-    s.adminPin = $('setAdminPin').value.trim() || '1234';
+    s.adminPin = $('setAdminPin').value.trim() || 'Uhtme@0808';
     s.autoResetSec = Math.min(60, Math.max(0, Number($('setAutoResetSec').value) || 0));
     s.blockDuplicateName = $('setBlockDuplicateName').checked;
 
