@@ -25,19 +25,24 @@
     <div class="header-stats">
       <div class="stat-pill" title="Total votes cast so far">
         <span class="dot dot-green"></span>
-        <span>Total Votes: <strong id="headerTotalVotes">0</strong></span>
+        <span><span data-i18n="totalVotesLbl">Total Votes</span>: <strong id="headerTotalVotes">0</strong></span>
       </div>
       <div class="stat-pill hide-mobile" id="headerClock">--:--:--</div>
     </div>
 
     <div class="header-actions">
+      <div class="lang-switcher" role="group" aria-label="Display Language">
+        <button type="button" class="lang-pill-btn active" data-set-lang="en" title="English Display">EN</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="kn" title="Kannada Display">ಕನ್ನಡ</button>
+        <button type="button" class="lang-pill-btn" data-set-lang="hi" title="Hindi Display">हिन्दी</button>
+      </div>
       <button id="btnToggleSound" class="icon-btn" title="Voice &amp; Beep ON/OFF" aria-label="Toggle Sound">
         <span id="soundIcon">🔊</span>
       </button>
       <button id="btnFullscreen" class="icon-btn" title="Fullscreen Mode" aria-label="Fullscreen">
         ⛶
       </button>
-      <button id="btnOpenAdmin" class="btn btn-accent btn-sm">
+      <button id="btnOpenAdmin" class="btn btn-accent btn-sm" data-i18n="adminPanelBtn">
         ⚙ Admin Panel
       </button>
     </div>
@@ -49,22 +54,22 @@
     <div class="step-strip">
       <div class="step-item active" id="stepInd1">
         <span class="step-num">1</span>
-        <span class="step-label">Scan QR Code</span>
+        <span class="step-label" data-i18n="step1">Scan QR Code</span>
       </div>
       <div class="step-line"></div>
       <div class="step-item" id="stepInd2">
         <span class="step-num">2</span>
-        <span class="step-label">Enter Name</span>
+        <span class="step-label" data-i18n="step2">Enter Name</span>
       </div>
       <div class="step-line"></div>
       <div class="step-item" id="stepInd3">
         <span class="step-num">3</span>
-        <span class="step-label">Mark &amp; Vote</span>
+        <span class="step-label" data-i18n="step3">Mark &amp; Vote</span>
       </div>
       <div class="step-line"></div>
       <div class="step-item" id="stepInd4">
         <span class="step-num">4</span>
-        <span class="step-label">Print Vote Slip</span>
+        <span class="step-label" data-i18n="step4">Print Vote Slip</span>
       </div>
     </div>
 
@@ -85,9 +90,9 @@
           <img src="school-logo.jpg" alt="School Logo" />
         </div>
         <div>
-          <div class="hero-live-pill"><span class="live-dot"></span> DIGITAL SECRET BALLOT SYSTEM</div>
-          <h2 class="hero-title">Smart QR Electronic Voting Booth</h2>
-          <p class="hero-sub">Fast • Transparent • Secret Ballot • Instant Voice &amp; Print Receipt</p>
+          <div class="hero-live-pill"><span class="live-dot"></span> <span data-i18n="heroPill">DIGITAL SECRET BALLOT SYSTEM</span></div>
+          <h2 class="hero-title" data-i18n="heroTitle">Smart QR Electronic Voting Booth</h2>
+          <p class="hero-sub" data-i18n="heroSub">Fast • Transparent • Secret Ballot • Instant Voice &amp; Print Receipt</p>
         </div>
       </div>
       <div class="hero-graphic" aria-hidden="true">
@@ -134,32 +139,32 @@
       <div class="card master-qr-card">
         <div class="card-head">
           <div>
-            <h2>Master Voting QR Code</h2>
-            <p class="muted">Scan this QR code to open the Voter Name entry screen</p>
+            <h2 data-i18n="masterQrTitle">Master Voting QR Code</h2>
+            <p class="muted" data-i18n="masterQrSub">Scan this QR code to open the Voter Name entry screen</p>
           </div>
-          <span class="badge badge-green">Active</span>
+          <span class="badge badge-green" data-i18n="activeBadge">Active</span>
         </div>
 
         <div class="master-qr-display">
           <div class="master-qr-fancy">
-            <div class="mqf-top-pill">✨ SCAN TO VOTE ✨</div>
+            <div class="mqf-top-pill" data-i18n="scanToVotePill">✨ SCAN TO VOTE ✨</div>
             <div class="master-qr-frame">
               <div id="masterQrMainBox" class="master-qr-svg"></div>
             </div>
             <div class="master-qr-code-text" id="masterQrCodeLabel">EVM-VOTE-QR</div>
           </div>
-          <p class="master-qr-hint">
+          <p class="master-qr-hint" data-i18n-html="masterQrHint">
             Scan with your <strong>mobile phone camera</strong> or booth scanner to jump straight to Voter Name entry.
           </p>
         </div>
 
         <div class="master-qr-actions">
-          <button id="btnStartVotingNow" class="btn btn-success btn-lg">
+          <button id="btnStartVotingNow" class="btn btn-success btn-lg" data-i18n="startVotingBtn">
             ▶ QR Scan Complete — Enter Name →
           </button>
           <div class="btn-group-center">
-            <button id="btnDownloadMasterQr" class="btn btn-outline btn-sm">⬇ Download QR PNG</button>
-            <button id="btnPrintMasterPoster" class="btn btn-outline btn-sm">🖨️ Print QR Poster (A4)</button>
+            <button id="btnDownloadMasterQr" class="btn btn-outline btn-sm" data-i18n="dlQrBtn">⬇ Download QR PNG</button>
+            <button id="btnPrintMasterPoster" class="btn btn-outline btn-sm" data-i18n="printPosterBtn">🖨️ Print QR Poster (A4)</button>
           </div>
         </div>
       </div>
@@ -168,10 +173,10 @@
       <div class="card scanner-card">
         <div class="card-head">
           <div>
-            <h2>Scan QR Code</h2>
-            <p class="muted">Use webcam, phone camera, USB scanner, or upload a QR photo</p>
+            <h2 data-i18n="scanQrTitle">Scan QR Code</h2>
+            <p class="muted" data-i18n="scanQrSub">Use webcam, phone camera, USB scanner, or upload a QR photo</p>
           </div>
-          <span class="badge badge-navy" id="scannerStatusBadge">Ready</span>
+          <span class="badge badge-navy" id="scannerStatusBadge" data-i18n="readyBadge">Ready</span>
         </div>
 
         <div class="camera-stage">
@@ -185,28 +190,28 @@
               <span class="corner br"></span>
               <div class="scan-laser" id="scanLaser"></div>
             </div>
-            <p class="scan-hint" id="cameraHint">Camera is off — press "Start Camera"</p>
+            <p class="scan-hint" id="cameraHint" data-i18n="cameraOffHint">Camera is off — press "Start Camera"</p>
           </div>
           <div class="scan-placeholder" id="cameraPlaceholder">
             <div class="ph-icon">📷</div>
-            <h3>Scan Master QR</h3>
-            <p>Hold the Master QR Code in front of the camera to open the Voter Name screen.</p>
-            <p class="ph-note">USB QR scanners work directly — just scan and press Enter!</p>
+            <h3 data-i18n="scanMasterQrHead">Scan Master QR</h3>
+            <p data-i18n="scanMasterQrDesc">Hold the Master QR Code in front of the camera to open the Voter Name screen.</p>
+            <p class="ph-note" data-i18n="usbScannerNote">USB QR scanners work directly — just scan and press Enter!</p>
           </div>
         </div>
 
         <div class="scanner-controls">
-          <button id="btnStartCamera" class="btn btn-primary">
+          <button id="btnStartCamera" class="btn btn-primary" data-i18n="startCameraBtn">
             📷 Start Camera
           </button>
-          <button id="btnStopCamera" class="btn btn-secondary hidden">
+          <button id="btnStopCamera" class="btn btn-secondary hidden" data-i18n="stopCameraBtn">
             ⏹ Stop Camera
           </button>
-          <button id="btnSwitchCamera" class="btn btn-secondary hidden">
+          <button id="btnSwitchCamera" class="btn btn-secondary hidden" data-i18n="switchCameraBtn">
             🔄 Switch Camera
           </button>
           <label class="btn btn-outline file-btn">
-            📁 Upload QR Photo
+            <span data-i18n="uploadQrBtn">📁 Upload QR Photo</span>
             <input type="file" id="qrImageInput" accept="image/*" hidden />
           </label>
         </div>
@@ -217,10 +222,11 @@
             <input
               type="text"
               id="manualQrInput"
+              data-i18n-placeholder="manualQrPh"
               placeholder="USB QR scanner input or Master Code (EVM-VOTE-QR)"
             />
           </div>
-          <button type="submit" class="btn btn-primary">Verify QR</button>
+          <button type="submit" class="btn btn-primary" data-i18n="verifyQrBtn">Verify QR</button>
         </form>
       </div>
     </section>
@@ -243,25 +249,27 @@
             <path d="M76 52 l2.8 2.8 l5.2 -5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <div class="qr-ok-pill">✅ QR CODE SCANNED SUCCESSFULLY</div>
-        <h2>Enter Voter Name</h2>
-        <p class="muted">Type your full name and click <strong>OK</strong> to view the candidate list</p>
+        <div class="qr-ok-pill" data-i18n="qrScannedOk">✅ QR CODE SCANNED SUCCESSFULLY</div>
+        <h2 data-i18n="enterNameTitle">Enter Voter Name</h2>
+        <p class="muted" data-i18n-html="enterNameSub">Type your full name and click <strong>OK</strong> to view the candidate list</p>
 
         <form id="voterNameForm" class="name-form" autocomplete="off">
-          <label class="field-label" for="voterNameInput">Voter Name *</label>
+          <label class="field-label" for="voterNameInput" data-i18n="voterNameLbl">Voter Name *</label>
           <input
             type="text"
             id="voterNameInput"
             class="big-input"
             placeholder="e.g. Prashant Kulkarni"
+            data-i18n-placeholder="voterNamePh"
             maxlength="60"
             required
           />
 
-          <label class="field-label" for="voterNoteInput">Mobile / Roll No / Ward (Optional)</label>
+          <label class="field-label" for="voterNoteInput" data-i18n="voterNoteLbl">Mobile / Roll No / Ward (Optional)</label>
           <input
             type="text"
             id="voterNoteInput"
+            data-i18n-placeholder="voterNotePh"
             placeholder="Optional (e.g. Ward 2 / 98765XXXXX)"
             maxlength="40"
           />
@@ -269,10 +277,10 @@
           <div id="nameErrorMsg" class="error-text hidden"></div>
 
           <div class="name-form-actions">
-            <button type="button" id="btnBackToScan" class="btn btn-secondary">
+            <button type="button" id="btnBackToScan" class="btn btn-secondary" data-i18n="backToQrBtn">
               ← Back to QR
             </button>
-            <button type="submit" class="btn btn-success btn-lg">
+            <button type="submit" class="btn btn-success btn-lg" data-i18n="okViewListBtn">
               ✅ OK — View Candidate List →
             </button>
           </div>
@@ -284,12 +292,12 @@
     <section id="ballotView" class="evm-layout hidden">
       <div class="evm-voter-strip">
             <div class="evs-left">
-          <span class="evs-dot"></span>
-          <span>Voter: <strong id="activeVoterName">Prashant Kulkarni</strong></span>
+            <span class="evs-dot"></span>
+          <span><span data-i18n="voterLbl">Voter</span>: <strong id="activeVoterName">Prashant Kulkarni</strong></span>
           <span class="evs-sep">|</span>
-          <span id="activeVoterMeta" class="evs-meta">Press the BLUE button next to your chosen candidate to cast your vote</span>
+          <span id="activeVoterMeta" class="evs-meta" data-i18n="evmPressHint">Press the BLUE button next to your chosen candidate to cast your vote</span>
         </div>
-        <button id="btnCancelBallot" class="btn btn-secondary btn-sm">
+        <button id="btnCancelBallot" class="btn btn-secondary btn-sm" data-i18n="cancelBtn">
           ✕ Cancel
         </button>
       </div>
@@ -320,14 +328,14 @@
         <!-- Column Headers -->
         <div class="real-evm-colhead">
           <div class="colh-paper">
-            <span class="colh-sno">S.No.</span>
-            <span class="colh-photo">Photo</span>
-            <span class="colh-name">Candidate Name &amp; Group</span>
-            <span class="colh-sym">Symbol</span>
+            <span class="colh-sno" data-i18n="colSno">S.No.</span>
+            <span class="colh-photo" data-i18n="colPhoto">Photo</span>
+            <span class="colh-name" data-i18n="colCand">Candidate Name &amp; Group</span>
+            <span class="colh-sym" data-i18n="colSym">Symbol</span>
           </div>
           <div class="colh-panel">
-            <span class="colh-led">Lamp</span>
-            <span class="colh-btn">Vote Button</span>
+            <span class="colh-led" data-i18n="colLamp">Lamp</span>
+            <span class="colh-btn" data-i18n="colBtn">Vote Button</span>
           </div>
         </div>
 
@@ -398,37 +406,37 @@
               <path class="cr-check" d="M20 33 l8 8 l17 -18" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <div class="confirmed-badge">✅ VOTE CONFIRMED!</div>
+          <div class="confirmed-badge" data-i18n="voteConfirmedBadge">✅ VOTE CONFIRMED!</div>
           <h2 id="rcptHeading">Thank you, Prashant Kulkarni!</h2>
-          <p class="muted" id="rcptSubtext">Your vote has been securely recorded.</p>
+          <p class="muted" id="rcptSubtext" data-i18n="voteRecordedDesc">Your vote has been securely recorded.</p>
 
           <div class="voice-banner voice-banner-light" id="voiceBanner">
             <div class="voice-waves" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span>
             </div>
             <div class="voice-text-box">
-              <div class="voice-label">VOICE ANNOUNCEMENT</div>
+              <div class="voice-label" data-i18n="voiceAnnouncementLbl">VOICE ANNOUNCEMENT</div>
               <div class="voice-msg" id="voiceMsgText">ಆತ್ಮೀಯ Prashant Kulkarni, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!</div>
             </div>
           </div>
 
           <div class="rcpt-summary-box">
-            <div class="rs-row"><span>Receipt No</span><strong id="rsSlipNo">#0001</strong></div>
-            <div class="rs-row"><span>Voter Name</span><strong id="rsVoterName">-</strong></div>
-            <div class="rs-row"><span>Ballot Status</span><strong style="color:#15803d;">🔒 Vote Recorded (Private)</strong></div>
-            <div class="rs-row"><span>Reference ID</span><code id="rsHash">-</code></div>
+            <div class="rs-row"><span data-i18n="receiptNoLbl">Receipt No</span><strong id="rsSlipNo">#0001</strong></div>
+            <div class="rs-row"><span data-i18n="voterNameShortLbl">Voter Name</span><strong id="rsVoterName">-</strong></div>
+            <div class="rs-row"><span data-i18n="ballotStatusLbl">Ballot Status</span><strong style="color:#15803d;" data-i18n="voteRecordedPrivate">🔒 Vote Recorded (Private)</strong></div>
+            <div class="rs-row"><span data-i18n="refIdLbl">Reference ID</span><code id="rsHash">-</code></div>
           </div>
 
           <div class="rcpt-btn-stack">
             <button id="btnPrintSlip" class="btn btn-accent btn-lg">
-              🖨️ Print Vote Slip • <span id="btnPrinterSizeLbl">58mm</span>
+              <span data-i18n="printSlipBtn">🖨️ Print Vote Slip</span> • <span id="btnPrinterSizeLbl">58mm</span>
             </button>
             <div class="rcpt-btn-row">
-              <button id="btnReplayVoice" class="btn btn-outline">
+              <button id="btnReplayVoice" class="btn btn-outline" data-i18n="replayVoiceBtn">
                 🔊 Replay Voice
               </button>
               <button id="btnNextVoter" class="btn btn-success">
-                Next Voter <span id="resetCountdownTag"></span> →
+                <span data-i18n="nextVoterBtn">Next Voter</span> <span id="resetCountdownTag"></span> →
               </button>
             </div>
           </div>
@@ -628,7 +636,13 @@
         <div id="tabSettings" class="tab-pane">
           <div class="settings-grid">
             <div class="sub-card">
-              <h4>🏛️ Election &amp; Rules</h4>
+              <h4>🏛️ Election &amp; Display Language</h4>
+              <label class="field-label">Display Language (Screen UI)</label>
+              <select id="setDisplayLang">
+                <option value="en">English</option>
+                <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+              </select>
               <label class="field-label">Election Title</label>
               <input type="text" id="setElectionTitle" />
               <label class="field-label">Subtitle</label>
@@ -676,11 +690,11 @@
                 </div>
               </div>
 
-              <label class="field-label">Fallback Browser Voice Language</label>
+              <label class="field-label">Voice Language (Independent from Display)</label>
               <select id="setVoiceLang">
-                <option value="kn-IN">Kannada (ಕನ್ನಡ) — Default</option>
                 <option value="en-IN">English</option>
-                <option value="hi-IN">Hindi / Hinglish</option>
+                <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+                <option value="hi-IN">Hindi (हिन्दी)</option>
               </select>
               <label class="field-label">Voice Message (<code>{name}</code> = voter name)</label>
               <input type="text" id="setVoiceTemplate" value="ಆತ್ಮೀಯ {name}, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!" />

@@ -24,14 +24,207 @@
   ];
 
   const VOICE_PRESETS = {
-    'kn-IN': 'ಆತ್ಮೀಯ {name}, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!',
     'en-IN': 'Dear {name}, your vote has been confirmed. Thank you!',
-    'hi-IN': 'Dear {name}, aapka vote confirm ho gaya. Dhanyavaad!',
+    'kn-IN': 'ಆತ್ಮೀಯ {name}, ನಿಮ್ಮ ಮತದಾನ ಯಶಸ್ವಿಯಾಗಿದೆ. ಧನ್ಯವಾದಗಳು!',
+    'hi-IN': 'प्रिय {name}, आपका मतदान सफलतापूर्वक दर्ज हो गया है। धन्यवाद!',
+  };
+
+  const I18N = {
+    en: {
+      adminPanelBtn: '⚙ Admin Panel',
+      totalVotesLbl: 'Total Votes',
+      step1: 'Scan QR Code',
+      step2: 'Enter Name',
+      step3: 'Mark & Vote',
+      step4: 'Print Vote Slip',
+      heroPill: 'DIGITAL SECRET BALLOT SYSTEM',
+      heroTitle: 'Smart QR Electronic Voting Booth',
+      heroSub: 'Fast • Transparent • Secret Ballot • Instant Voice & Print Receipt',
+      masterQrTitle: 'Master Voting QR Code',
+      masterQrSub: 'Scan this QR code to open the Voter Name entry screen',
+      activeBadge: 'Active',
+      scanToVotePill: '✨ SCAN TO VOTE ✨',
+      masterQrHint: 'Scan with your <strong>mobile phone camera</strong> or booth scanner to jump straight to Voter Name entry.',
+      startVotingBtn: '▶ QR Scan Complete — Enter Name →',
+      dlQrBtn: '⬇ Download QR PNG',
+      printPosterBtn: '🖨️ Print QR Poster (A4)',
+      scanQrTitle: 'Scan QR Code',
+      scanQrSub: 'Use webcam, phone camera, USB scanner, or upload a QR photo',
+      readyBadge: 'Ready',
+      cameraOffHint: 'Camera is off — press "Start Camera"',
+      scanMasterQrHead: 'Scan Master QR',
+      scanMasterQrDesc: 'Hold the Master QR Code in front of the camera to open the Voter Name screen.',
+      usbScannerNote: 'USB QR scanners work directly — just scan and press Enter!',
+      startCameraBtn: '📷 Start Camera',
+      stopCameraBtn: '⏹ Stop Camera',
+      switchCameraBtn: '🔄 Switch Camera',
+      uploadQrBtn: '📁 Upload QR Photo',
+      manualQrPh: 'USB QR scanner input or Master Code (EVM-VOTE-QR)',
+      verifyQrBtn: 'Verify QR',
+      qrScannedOk: '✅ QR CODE SCANNED SUCCESSFULLY',
+      enterNameTitle: 'Enter Voter Name',
+      enterNameSub: 'Type your full name and click <strong>OK</strong> to view the candidate list',
+      voterNameLbl: 'Voter Name *',
+      voterNamePh: 'e.g. Prashant Kulkarni',
+      voterNoteLbl: 'Mobile / Roll No / Ward (Optional)',
+      voterNotePh: 'Optional (e.g. Ward 2 / 98765XXXXX)',
+      backToQrBtn: '← Back to QR',
+      okViewListBtn: '✅ OK — View Candidate List →',
+      voterLbl: 'Voter',
+      evmPressHint: 'Press the BLUE button next to your chosen candidate to cast your vote',
+      cancelBtn: '✕ Cancel',
+      colSno: 'S.No.',
+      colPhoto: 'Photo',
+      colCand: 'Candidate Name & Group',
+      colSym: 'Symbol',
+      colLamp: 'Lamp',
+      colBtn: 'Vote Button',
+      voteBtn: 'VOTE',
+      voteConfirmedBadge: '✅ VOTE CONFIRMED!',
+      voteRecordedDesc: 'Your vote has been securely recorded.',
+      voiceAnnouncementLbl: 'VOICE ANNOUNCEMENT',
+      receiptNoLbl: 'Receipt No',
+      voterNameShortLbl: 'Voter Name',
+      ballotStatusLbl: 'Ballot Status',
+      voteRecordedPrivate: '🔒 Vote Recorded (Private)',
+      refIdLbl: 'Reference ID',
+      printSlipBtn: '🖨️ Print Vote Slip',
+      replayVoiceBtn: '🔊 Replay Voice',
+      nextVoterBtn: 'Next Voter',
+      thankYou: 'Thank you, {name}!',
+    },
+    kn: {
+      adminPanelBtn: '⚙ ನಿರ್ವಹಣಾ ಫಲಕ',
+      totalVotesLbl: 'ಒಟ್ಟು ಮತಗಳು',
+      step1: 'QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್',
+      step2: 'ಹೆಸರು ನಮೂದಿಸಿ',
+      step3: 'ಮತ ಚಲಾಯಿಸಿ',
+      step4: 'ರಶೀದಿ ಮುದ್ರಿಸಿ',
+      heroPill: 'ಡಿಜಿಟಲ್ ಗೌಪ್ಯ ಮತದಾನ ವ್ಯವಸ್ಥೆ',
+      heroTitle: 'ಸ್ಮಾರ್ಟ್ QR ಎಲೆಕ್ಟ್ರಾನಿಕ್ ಮತದಾನ ಕೇಂದ್ರ',
+      heroSub: 'ವೇಗ • ಪಾರದರ್ಶಕ • ಗೌಪ್ಯ ಮತದಾನ • ತಕ್ಷಣದ ಧ್ವನಿ ಮತ್ತು ಮುದ್ರಿತ ರಶೀದಿ',
+      masterQrTitle: 'ಮಾಸ್ಟರ್ ಮತದಾನ QR ಕೋಡ್',
+      masterQrSub: 'ಮತದಾರರ ಹೆಸರು ನಮೂದಿಸಲು ಈ QR ಕೋಡ್ ಅನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+      activeBadge: 'ಸಕ್ರಿಯ',
+      scanToVotePill: '✨ ಮತದಾನ ಮಾಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ✨',
+      masterQrHint: 'ನಿಮ್ಮ <strong>ಮೊಬೈಲ್ ಫೋನ್ ಕ್ಯಾಮೆರಾ</strong> ಅಥವಾ ಬೂತ್ ಸ್ಕ್ಯಾನರ್‌ನಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.',
+      startVotingBtn: '▶ QR ಸ್ಕ್ಯಾನ್ ಪೂರ್ಣ — ಹೆಸರು ನಮೂದಿಸಿ →',
+      dlQrBtn: '⬇ QR PNG ಡೌನ್‌ಲೋಡ್',
+      printPosterBtn: '🖨️ QR ಪೋಸ್ಟರ್ ಮುದ್ರಿಸಿ (A4)',
+      scanQrTitle: 'QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+      scanQrSub: 'ವೆಬ್‌ಕ್ಯಾಮ್, ಫೋನ್ ಕ್ಯಾಮೆರಾ, USB ಸ್ಕ್ಯಾನರ್ ಅಥವಾ QR ಫೋಟೋ ಬಳಸಿ',
+      readyBadge: 'ಸಿದ್ಧ',
+      cameraOffHint: 'ಕ್ಯಾಮೆರಾ ಆಫ್ ಆಗಿದೆ — "ಕ್ಯಾಮೆರಾ ಪ್ರಾರಂಭಿಸಿ" ಒತ್ತಿರಿ',
+      scanMasterQrHead: 'ಮಾಸ್ಟರ್ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+      scanMasterQrDesc: 'ಮತದಾರರ ಹೆಸರು ಪರದೆ ತೆರೆಯಲು QR ಕೋಡ್ ಅನ್ನು ಕ್ಯಾಮೆರಾ ಮುಂದೆ ಹಿಡಿಯಿರಿ.',
+      usbScannerNote: 'USB QR ಸ್ಕ್ಯಾನರ್‌ಗಳು ನೇರವಾಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ — ಸ್ಕ್ಯಾನ್ ಮಾಡಿ Enter ಒತ್ತಿರಿ!',
+      startCameraBtn: '📷 ಕ್ಯಾಮೆರಾ ಪ್ರಾರಂಭಿಸಿ',
+      stopCameraBtn: '⏹ ಕ್ಯಾಮೆರಾ ನಿಲ್ಲಿಸಿ',
+      switchCameraBtn: '🔄 ಕ್ಯಾಮೆರಾ ಬದಲಾಯಿಸಿ',
+      uploadQrBtn: '📁 QR ಫೋಟೋ ಅಪ್‌ಲೋಡ್',
+      manualQrPh: 'USB QR ಸ್ಕ್ಯಾನರ್ ಇನ್‌ಪುಟ್ ಅಥವಾ ಕೋಡ್ (EVM-VOTE-QR)',
+      verifyQrBtn: 'QR ಪರಿಶೀಲಿಸಿ',
+      qrScannedOk: '✅ QR ಕೋಡ್ ಯಶಸ್ವಿಯಾಗಿ ಸ್ಕ್ಯಾನ್ ಆಗಿದೆ',
+      enterNameTitle: 'ಮತದಾರರ ಹೆಸರು ನಮೂದಿಸಿ',
+      enterNameSub: 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ಬರೆದು ಅಭ್ಯರ್ಥಿ ಪಟ್ಟಿಗಾಗಿ <strong>OK</strong> ಒತ್ತಿರಿ',
+      voterNameLbl: 'ಮತದಾರರ ಹೆಸರು *',
+      voterNamePh: 'ಉದಾ: Prashant Kulkarni',
+      voterNoteLbl: 'ಮೊಬೈಲ್ / ರೋಲ್ ಸಂಖ್ಯೆ / ವಾರ್ಡ್ (ಐಚ್ಛಿಕ)',
+      voterNotePh: 'ಐಚ್ಛಿಕ (ಉದಾ: ವಾರ್ಡ್ 2 / 98765XXXXX)',
+      backToQrBtn: '← QR ಗೆ ಹಿಂತಿರುಗಿ',
+      okViewListBtn: '✅ OK — ಅಭ್ಯರ್ಥಿ ಪಟ್ಟಿ ನೋಡಿ →',
+      voterLbl: 'ಮತದಾರರು',
+      evmPressHint: 'ನಿಮ್ಮ ಆಯ್ಕೆಯ ಅಭ್ಯರ್ಥಿಯ ಪಕ್ಕದ ನೀಲಿ ಬಟನ್ ಒತ್ತಿ ಮತ ಚಲಾಯಿಸಿ',
+      cancelBtn: '✕ ರದ್ದು',
+      colSno: 'ಕ್ರ.ಸಂ.',
+      colPhoto: 'ಭಾವಚಿತ್ರ',
+      colCand: 'ಅಭ್ಯರ್ಥಿಯ ಹೆಸರು ಮತ್ತು ಗುಂಪು',
+      colSym: 'ಚಿಹ್ನೆ',
+      colLamp: 'ದೀಪ',
+      colBtn: 'ಮತ ಬಟನ್',
+      voteBtn: 'ಮತ',
+      voteConfirmedBadge: '✅ ಮತದಾನ ದೃಢಪಟ್ಟಿದೆ!',
+      voteRecordedDesc: 'ನಿಮ್ಮ ಮತವನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ದಾಖಲಿಸಲಾಗಿದೆ.',
+      voiceAnnouncementLbl: 'ಧ್ವನಿ ಪ್ರಕಟಣೆ',
+      receiptNoLbl: 'ರಶೀದಿ ಸಂಖ್ಯೆ',
+      voterNameShortLbl: 'ಮತದಾರರ ಹೆಸರು',
+      ballotStatusLbl: 'ಮತದಾನ ಸ್ಥಿತಿ',
+      voteRecordedPrivate: '🔒 ಮತ ದಾಖಲಾಗಿದೆ (ಗೌಪ್ಯ)',
+      refIdLbl: 'ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ',
+      printSlipBtn: '🖨️ ಮತ ರಶೀದಿ ಮುದ್ರಿಸಿ',
+      replayVoiceBtn: '🔊 ಧ್ವನಿ ಮತ್ತೆ ಕೇಳಿ',
+      nextVoterBtn: 'ಮುಂದಿನ ಮತದಾರರು',
+      thankYou: 'ಧನ್ಯವಾದಗಳು, {name}!',
+    },
+    hi: {
+      adminPanelBtn: '⚙ एडमिन पैनल',
+      totalVotesLbl: 'कुल वोट',
+      step1: 'QR कोड स्कैन',
+      step2: 'नाम दर्ज करें',
+      step3: 'मतदान करें',
+      step4: 'पर्ची प्रिंट करें',
+      heroPill: 'डिजिटल गुप्त मतदान प्रणाली',
+      heroTitle: 'स्मार्ट QR इलेक्ट्रॉनिक मतदान बूथ',
+      heroSub: 'तेज़ • पारदर्शी • गुप्त मतदान • तुरंत आवाज़ और प्रिंट रसीद',
+      masterQrTitle: 'मास्टर वोटिंग QR कोड',
+      masterQrSub: 'मतदाता का नाम दर्ज करने के लिए इस QR कोड को स्कैन करें',
+      activeBadge: 'सक्रिय',
+      scanToVotePill: '✨ वोट करने के लिए स्कैन करें ✨',
+      masterQrHint: 'अपने <strong>मोबाइल फोन कैमरे</strong> या बूथ स्कैनर से सीधे स्कैन करें।',
+      startVotingBtn: '▶ QR स्कैन पूरा — नाम दर्ज करें →',
+      dlQrBtn: '⬇ QR PNG डाउनलोड करें',
+      printPosterBtn: '🖨️ QR पोस्टर प्रिंट (A4)',
+      scanQrTitle: 'QR कोड स्कैन करें',
+      scanQrSub: 'वेबकैम, फोन कैमरा, USB स्कैनर या QR फोटो अपलोड करें',
+      readyBadge: 'तैयार',
+      cameraOffHint: 'कैमरा बंद है — "कैमरा शुरू करें" दबाएं',
+      scanMasterQrHead: 'मास्टर QR स्कैन करें',
+      scanMasterQrDesc: 'नाम दर्ज करने के लिए QR कोड को कैमरे के सामने रखें।',
+      usbScannerNote: 'USB QR स्कैनर सीधे काम करते हैं — बस स्कैन करें और Enter दबाएं!',
+      startCameraBtn: '📷 कैमरा शुरू करें',
+      stopCameraBtn: '⏹ कैमरा बंद करें',
+      switchCameraBtn: '🔄 कैमरा बदलें',
+      uploadQrBtn: '📁 QR फोटो अपलोड',
+      manualQrPh: 'USB QR स्कैनर इनपुट या कोड (EVM-VOTE-QR)',
+      verifyQrBtn: 'QR सत्यापित करें',
+      qrScannedOk: '✅ QR कोड सफलतापूर्वक स्कैन हुआ',
+      enterNameTitle: 'मतदाता का नाम दर्ज करें',
+      enterNameSub: 'अपना पूरा नाम लिखें और उम्मीदवार सूची देखने के लिए <strong>OK</strong> दबाएं',
+      voterNameLbl: 'मतदाता का नाम *',
+      voterNamePh: 'उदा: Prashant Kulkarni',
+      voterNoteLbl: 'मोबाइल / रोल नंबर / वार्ड (वैकल्पिक)',
+      voterNotePh: 'वैकल्पिक (उदा: वार्ड 2 / 98765XXXXX)',
+      backToQrBtn: '← QR पर वापस जाएं',
+      okViewListBtn: '✅ OK — उम्मीदवार सूची देखें →',
+      voterLbl: 'मतदाता',
+      evmPressHint: 'अपने पसंदीदा उम्मीदवार के सामने वाला नीला बटन दबाकर वोट करें',
+      cancelBtn: '✕ रद्द करें',
+      colSno: 'क्र.सं.',
+      colPhoto: 'फोटो',
+      colCand: 'उम्मीदवार का नाम और दल',
+      colSym: 'चुनाव चिह्न',
+      colLamp: 'लैम्प',
+      colBtn: 'वोट बटन',
+      voteBtn: 'वोट',
+      voteConfirmedBadge: '✅ मतदान सफल!',
+      voteRecordedDesc: 'आपका मत सुरक्षित रूप से दर्ज हो गया है।',
+      voiceAnnouncementLbl: 'ध्वनि घोषणा',
+      receiptNoLbl: 'रसीद संख्या',
+      voterNameShortLbl: 'मतदाता का नाम',
+      ballotStatusLbl: 'मतदान स्थिति',
+      voteRecordedPrivate: '🔒 मत दर्ज (गुप्त मतदान)',
+      refIdLbl: 'संदर्भ आईडी',
+      printSlipBtn: '🖨️ वोट पर्ची प्रिंट करें',
+      replayVoiceBtn: '🔊 आवाज़ दोबारा सुनें',
+      nextVoterBtn: 'अगला मतदाता',
+      thankYou: 'धन्यवाद, {name}!',
+    },
   };
 
   function createDefaultState() {
     return {
       settings: {
+        displayLang: 'en',
         electionTitle: 'QR Electronic Voting Machine',
         electionSubtitle: 'Single QR Scan • Mark & Vote • Print Vote Slip • Voice',
         adminPin: 'Uhtme@0808',
@@ -151,6 +344,9 @@
       }
       if (!merged.settings.voiceLang) {
         merged.settings.voiceLang = 'kn-IN';
+      }
+      if (!merged.settings.displayLang || !I18N[merged.settings.displayLang]) {
+        merged.settings.displayLang = 'en';
       }
       if (merged.settings.slipFooter === 'Aapka vote surakshit roop se darj hua!') {
         merged.settings.slipFooter = def.settings.slipFooter;
@@ -732,6 +928,45 @@
     updateKannadaVoiceNote();
   }
 
+  function t(key, vars = {}) {
+    const lang = state.settings.displayLang || 'en';
+    const dict = I18N[lang] || I18N.en;
+    let text = dict[key] ?? I18N.en[key] ?? key;
+    Object.keys(vars).forEach((k) => {
+      text = text.replace(new RegExp(`\\{${k}\\}`, 'gi'), vars[k]);
+    });
+    return text;
+  }
+
+  function applyDisplayLanguage(lang, persist = false) {
+    const safeLang = I18N[lang] ? lang : 'en';
+    state.settings.displayLang = safeLang;
+    document.documentElement.lang = safeLang;
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-set-lang]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.setLang === safeLang);
+    });
+    if ($('setDisplayLang')) {
+      $('setDisplayLang').value = safeLang;
+    }
+    if (lastVoteRecord) {
+      $('rcptHeading').textContent = t('thankYou', { name: lastVoteRecord.voterName });
+    }
+    if (!$('ballotView').classList.contains('hidden') && !voteCasting) {
+      renderBallotRows();
+    }
+    if (persist) saveState();
+  }
+
   function formatVoiceMessage(template, voterName) {
     return String(template || VOICE_PRESETS['kn-IN'])
       .replace(/\{name\}/gi, voterName || 'Voter');
@@ -747,8 +982,9 @@
       let spokenText = String(message || '');
       let voice = getPreferredVoice(targetLang);
 
-      // If Kannada text is requested but device lacks native kn-IN voice, use clear phonetic Kannada fallback
+      // If Kannada/Hindi text is requested but device lacks native voice, use clear phonetic fallback
       const hasNativeKn = availableVoices.some((v) => /^kn/i.test(v.lang) || /kannada|gagan|sapna/i.test(v.name));
+      const hasNativeHi = availableVoices.some((v) => /^hi[-_]IN/i.test(v.lang) || /hindi|swara|kalpana/i.test(v.name));
       if (!voice && /^kn/i.test(targetLang) && !hasNativeKn && /[\u0C80-\u0CFF]/.test(spokenText)) {
         const nameMatch = spokenText.match(/ಆತ್ಮೀಯ\s+([^,]+)/);
         const voterName = nameMatch ? nameMatch[1].trim() : '';
@@ -759,6 +995,19 @@
         }
         voice =
           availableVoices.find((v) => /^hi[-_]IN/i.test(v.lang)) ||
+          availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
+          availableVoices.find((v) => /^en/i.test(v.lang)) ||
+          availableVoices[0] ||
+          null;
+      } else if (!voice && /^hi/i.test(targetLang) && !hasNativeHi && /[\u0900-\u097F]/.test(spokenText)) {
+        const nameMatch = spokenText.match(/प्रिय\s+([^,]+)/);
+        const voterName = nameMatch ? nameMatch[1].trim() : '';
+        if (/पहले/.test(spokenText)) {
+          spokenText = `Dear ${voterName}, aapka vote pehle hi darj ho chuka hai.`;
+        } else {
+          spokenText = `Dear ${voterName}, aapka matdaan safaltapoorvak darj ho gaya hai. Dhanyavaad!`;
+        }
+        voice =
           availableVoices.find((v) => /^en[-_]IN/i.test(v.lang)) ||
           availableVoices.find((v) => /^en/i.test(v.lang)) ||
           availableVoices[0] ||
@@ -793,6 +1042,7 @@
     document.body.classList.add(`print-slip-${state.settings.slipWidth}`);
 
     renderMasterQrVisuals();
+    applyDisplayLanguage(state.settings.displayLang || 'en', false);
     updateHeaderStats();
   }
 
@@ -1248,7 +1498,7 @@
               data-vote-btn="${escapeHtml(c.id)}"
               aria-label="Vote for ${escapeHtml(c.name)}"
             >
-              VOTE
+              ${escapeHtml(t('voteBtn'))}
             </button>
           </div>
         </div>
@@ -1374,7 +1624,7 @@
     $('vpHash').textContent = rec.hash;
     $('vpFooter').textContent = state.settings.slipFooter;
 
-    $('rcptHeading').textContent = `Thank you, ${rec.voterName}!`;
+    $('rcptHeading').textContent = t('thankYou', { name: rec.voterName });
     $('rsSlipNo').textContent = rec.slipNo;
     $('rsVoterName').textContent = rec.voterName;
     $('rsHash').textContent = rec.hash;
@@ -1707,6 +1957,7 @@
 
   function loadSettingsIntoForm() {
     const s = state.settings;
+    $('setDisplayLang').value = s.displayLang || 'en';
     $('setElectionTitle').value = s.electionTitle;
     $('setElectionSubtitle').value = s.electionSubtitle;
     $('setAdminPin').value = s.adminPin;
@@ -1731,6 +1982,7 @@
 
   function saveSettingsFromForm() {
     const s = state.settings;
+    s.displayLang = $('setDisplayLang').value || 'en';
     s.electionTitle = $('setElectionTitle').value.trim() || 'QR Electronic Voting Machine';
     s.electionSubtitle = $('setElectionSubtitle').value.trim() || 'Single QR Scan • Mark & Vote • Print Vote Slip • Voice';
     s.adminPin = $('setAdminPin').value.trim() || 'Uhtme@0808';
@@ -1757,6 +2009,18 @@
 
   /* ---------------- Event Binding ---------------- */
   function bindEvents() {
+    // Header Display Language Pills (Independent from Voice Language!)
+    document.querySelectorAll('[data-set-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyDisplayLanguage(btn.dataset.setLang, true);
+        showToast(`Display: ${btn.textContent.trim()}`);
+      });
+    });
+
+    $('setDisplayLang').addEventListener('change', (e) => {
+      applyDisplayLanguage(e.target.value, true);
+    });
+
     // Header
     $('btnToggleSound').addEventListener('click', () => {
       state.settings.soundMuted = !state.settings.soundMuted;
