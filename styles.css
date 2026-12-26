@@ -3711,83 +3711,60 @@ input:focus, textarea:focus, select:focus {
   background: #b91c1c;
 }
 
-/* Direct WhatsApp Vote Confirmation */
-.btn-whatsapp {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-  color: #fff;
-  border-color: #15803d;
-  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
-}
-.btn-whatsapp:hover:not(:disabled) {
-  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
-}
-
-.whatsapp-box {
+/* TextBee SMS Confirmation Box */
+.sms-confirm-box {
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #f0fdf4;
-  border: 1.5px solid #86efac;
+  background: #eff6ff;
+  border: 1.5px solid #bfdbfe;
   text-align: left;
 }
 
-.wa-box-head {
+.scb-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 9px;
   font-size: 13.5px;
-  color: #14532d;
+  color: #0f2557;
 }
 
-.wa-input-row {
+.scb-input-row,
+.scb-test-row {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
   align-items: center;
 }
 
-.wa-input-row input {
-  background: #fff;
-  border-color: #86efac;
+.scb-input-row input {
+  background: #ffffff;
+  border-color: #93c5fd;
   font-size: 13.5px;
   padding: 9px 11px;
 }
 
-.wa-input-row input:focus {
-  border-color: #16a34a;
-  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
-}
-
-.wa-status {
+.scb-status {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #166534;
+  color: #1e3a8a;
   line-height: 1.4;
-}
-
-.wa-status.err {
-  color: #b91c1c;
   font-weight: 600;
 }
 
-.wa-status a {
+.scb-status.ok {
   color: #15803d;
-  font-weight: 700;
-  text-decoration: underline;
 }
 
-.wa-test-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-  align-items: center;
+.scb-status.err {
+  color: #b45309;
 }
 
 @media (max-width: 720px) {
-  .wa-input-row,
-  .wa-test-row {
+  .scb-input-row,
+  .scb-test-row {
     grid-template-columns: 1fr;
   }
 }
