@@ -29,6 +29,9 @@
     'hi-IN': 'प्रिय {name}, आपका मतदान सफलतापूर्वक दर्ज हो गया है। धन्यवाद!',
   };
 
+  const DEFAULT_WHATSAPP_TEMPLATE =
+    '✅ *Vote Confirmation*\n\nDear {name},\nYour vote has been securely recorded in *{title}*.\n\n🧾 Receipt No: {slip}\n🔖 Ref ID: {ref}\n🕒 Time: {time}\n🔒 Secret Ballot (Choice Private)\n\nThank you for voting!';
+
   const I18N = {
     en: {
       adminPanelBtn: '⚙ Admin Panel',
@@ -66,8 +69,10 @@
       enterNameSub: 'Type your full name and click <strong>OK</strong> to view the candidate list',
       voterNameLbl: 'Voter Name *',
       voterNamePh: 'e.g. Prashant Kulkarni',
-      voterNoteLbl: 'Mobile / Roll No / Ward (Optional)',
-      voterNotePh: 'Optional (e.g. Ward 2 / 98765XXXXX)',
+      voterPhoneLbl: 'WhatsApp Number (Optional — for direct confirmation)',
+      voterPhonePh: 'e.g. 9876543210',
+      voterNoteLbl: 'Roll No / Ward (Optional)',
+      voterNotePh: 'Optional (e.g. Ward 2 / Roll 14)',
       backToQrBtn: '← Back to QR',
       okViewListBtn: '✅ OK — View Candidate List →',
       voterLbl: 'Voter',
@@ -92,6 +97,10 @@
       replayVoiceBtn: '🔊 Replay Voice',
       nextVoterBtn: 'Next Voter',
       thankYou: 'Thank you, {name}!',
+      waBoxTitle: '💬 Direct WhatsApp Confirmation',
+      waBoxPh: 'WhatsApp number (optional, e.g. 9876543210)',
+      waSendBtn: 'Send on WhatsApp',
+      waShareHint: 'Opens WhatsApp directly with your receipt. Your vote choice is never shared.',
     },
     kn: {
       adminPanelBtn: '⚙ ನಿರ್ವಹಣಾ ಫಲಕ',
@@ -129,8 +138,10 @@
       enterNameSub: 'ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರನ್ನು ಬರೆದು ಅಭ್ಯರ್ಥಿ ಪಟ್ಟಿಗಾಗಿ <strong>OK</strong> ಒತ್ತಿರಿ',
       voterNameLbl: 'ಮತದಾರರ ಹೆಸರು *',
       voterNamePh: 'ಉದಾ: Prashant Kulkarni',
-      voterNoteLbl: 'ಮೊಬೈಲ್ / ರೋಲ್ ಸಂಖ್ಯೆ / ವಾರ್ಡ್ (ಐಚ್ಛಿಕ)',
-      voterNotePh: 'ಐಚ್ಛಿಕ (ಉದಾ: ವಾರ್ಡ್ 2 / 98765XXXXX)',
+      voterPhoneLbl: 'WhatsApp ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ — ನೇರ ದೃಢೀಕರಣಕ್ಕಾಗಿ)',
+      voterPhonePh: 'ಉದಾ: 9876543210',
+      voterNoteLbl: 'ರೋಲ್ ಸಂಖ್ಯೆ / ವಾರ್ಡ್ (ಐಚ್ಛಿಕ)',
+      voterNotePh: 'ಐಚ್ಛಿಕ (ಉದಾ: ವಾರ್ಡ್ 2 / ರೋಲ್ 14)',
       backToQrBtn: '← QR ಗೆ ಹಿಂತಿರುಗಿ',
       okViewListBtn: '✅ OK — ಅಭ್ಯರ್ಥಿ ಪಟ್ಟಿ ನೋಡಿ →',
       voterLbl: 'ಮತದಾರರು',
@@ -155,6 +166,10 @@
       replayVoiceBtn: '🔊 ಧ್ವನಿ ಮತ್ತೆ ಕೇಳಿ',
       nextVoterBtn: 'ಮುಂದಿನ ಮತದಾರರು',
       thankYou: 'ಧನ್ಯವಾದಗಳು, {name}!',
+      waBoxTitle: '💬 ನೇರ WhatsApp ದೃಢೀಕರಣ',
+      waBoxPh: 'WhatsApp ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ, ಉದಾ: 9876543210)',
+      waSendBtn: 'WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ',
+      waShareHint: 'ರಶೀದಿಯೊಂದಿಗೆ ನೇರವಾಗಿ WhatsApp ತೆರೆಯುತ್ತದೆ. ನಿಮ್ಮ ಮತದ ಆಯ್ಕೆ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ.',
     },
     hi: {
       adminPanelBtn: '⚙ एडमिन पैनल',
@@ -192,8 +207,10 @@
       enterNameSub: 'अपना पूरा नाम लिखें और उम्मीदवार सूची देखने के लिए <strong>OK</strong> दबाएं',
       voterNameLbl: 'मतदाता का नाम *',
       voterNamePh: 'उदा: Prashant Kulkarni',
-      voterNoteLbl: 'मोबाइल / रोल नंबर / वार्ड (वैकल्पिक)',
-      voterNotePh: 'वैकल्पिक (उदा: वार्ड 2 / 98765XXXXX)',
+      voterPhoneLbl: 'WhatsApp नंबर (वैकल्पिक — सीधे कन्फर्मेशन के लिए)',
+      voterPhonePh: 'उदा: 9876543210',
+      voterNoteLbl: 'रोल नंबर / वार्ड (वैकल्पिक)',
+      voterNotePh: 'वैकल्पिक (उदा: वार्ड 2 / रोल 14)',
       backToQrBtn: '← QR पर वापस जाएं',
       okViewListBtn: '✅ OK — उम्मीदवार सूची देखें →',
       voterLbl: 'मतदाता',
@@ -218,6 +235,10 @@
       replayVoiceBtn: '🔊 आवाज़ दोबारा सुनें',
       nextVoterBtn: 'अगला मतदाता',
       thankYou: 'धन्यवाद, {name}!',
+      waBoxTitle: '💬 डायरेक्ट WhatsApp कन्फर्मेशन',
+      waBoxPh: 'WhatsApp नंबर (वैकल्पिक, उदा: 9876543210)',
+      waSendBtn: 'WhatsApp पर भेजें',
+      waShareHint: 'रसीद के साथ सीधे WhatsApp खुलेगा। आपकी वोट पसंद कभी साझा नहीं होती।',
     },
   };
 
@@ -244,6 +265,11 @@
         showVoterOnSlip: true,
         slipFooter: 'Thank you! Your vote is safely recorded.',
         enableNota: true,
+        enableWhatsapp: true,
+        requireWhatsappPhone: false,
+        autoOpenWhatsapp: false,
+        whatsappCountryCode: '91',
+        whatsappTemplate: DEFAULT_WHATSAPP_TEMPLATE,
       },
       candidates: [
         { id: 'cand_1', name: 'Vikas Yadav', party: 'Uday Party', symbol: '☀️', image: null, photo: null },
@@ -1121,6 +1147,7 @@
     currentVoter = null;
     markedCandidateId = null;
     $('voterNameInput').value = '';
+    if ($('voterPhoneInput')) $('voterPhoneInput').value = '';
     $('voterNoteInput').value = '';
     $('nameErrorMsg').classList.add('hidden');
     showStep(2);
@@ -1414,14 +1441,144 @@
     setTimeout(() => window.print(), 120);
   }
 
+  /* ---------------- Direct WhatsApp Confirmation Helpers ---------------- */
+  function getWhatsappCountryCode() {
+    const raw = String(state.settings.whatsappCountryCode || '91').replace(/\D/g, '');
+    return raw || '91';
+  }
+
+  function normalizeWhatsappPhone(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return { empty: true, valid: true, digits: '', display: '' };
+
+    const hasPlus = trimmed.startsWith('+');
+    let digits = trimmed.replace(/\D/g, '');
+    if (!digits) return { empty: true, valid: true, digits: '', display: '' };
+
+    const cc = getWhatsappCountryCode();
+
+    if (!hasPlus) {
+      if (digits.length === 11 && digits.startsWith('0')) {
+        digits = cc + digits.slice(1);
+      } else if (digits.length === 10) {
+        digits = cc + digits;
+      }
+    }
+
+    // Strict check for India (+91): 12 digits starting with 91[6-9]
+    if (digits.startsWith('91') && cc === '91') {
+      const validIn = /^91[6-9]\d{9}$/.test(digits);
+      return {
+        empty: false,
+        valid: validIn,
+        digits: validIn ? digits : '',
+        display: validIn ? `+91 ${digits.slice(2)}` : trimmed,
+      };
+    }
+
+    // General international E.164 length (8–15 digits)
+    const validIntl = /^\d{8,15}$/.test(digits);
+    return {
+      empty: false,
+      valid: validIntl,
+      digits: validIntl ? digits : '',
+      display: validIntl ? `+${digits}` : trimmed,
+    };
+  }
+
+  function formatWhatsappMessage(template, rec) {
+    const dt = formatDateTime(rec.timestamp || Date.now());
+    return String(template || DEFAULT_WHATSAPP_TEMPLATE)
+      .replace(/\{title\}/gi, state.settings.electionTitle || 'QR Voting Machine')
+      .replace(/\{name\}/gi, rec.voterName || 'Voter')
+      .replace(/\{slip\}/gi, rec.slipNo || '#0001')
+      .replace(/\{ref\}/gi, rec.hash || '-')
+      .replace(/\{time\}/gi, dt.full);
+  }
+
+  function buildWhatsappUrl(phoneDigits, rec, templateOverride) {
+    const msg = formatWhatsappMessage(templateOverride ?? state.settings.whatsappTemplate, rec);
+    const target = phoneDigits ? encodeURIComponent(phoneDigits) : '';
+    return `https://wa.me/${target}?text=${encodeURIComponent(msg)}`;
+  }
+
+  function pauseResetCountdown() {
+    if (resetTimerId) {
+      clearInterval(resetTimerId);
+      resetTimerId = null;
+      $('resetCountdownTag').textContent = '';
+      $('countdownWrap').classList.add('hidden');
+    }
+  }
+
+  function openWhatsappConfirmation(rec, rawPhoneOverride, isAuto = false) {
+    if (!rec) return;
+    const statusEl = $('whatsappStatusText');
+    const inputVal = rawPhoneOverride !== undefined ? rawPhoneOverride : ($('rcptWhatsappPhone')?.value ?? rec.phoneDisplay ?? '');
+    const parsed = normalizeWhatsappPhone(inputVal);
+
+    if (!parsed.empty && !parsed.valid) {
+      if (statusEl) {
+        statusEl.className = 'wa-status err';
+        statusEl.textContent = getWhatsappCountryCode() === '91'
+          ? '⚠️ Please enter a valid 10-digit WhatsApp number (starting with 6–9).'
+          : '⚠️ Please enter a valid WhatsApp number with country code.';
+      }
+      if (!isAuto) playErrorBuzz();
+      return;
+    }
+
+    if (!isAuto) pauseResetCountdown();
+
+    // Remember number entered on receipt screen (strictly decoupled from ballot choice)
+    if (!parsed.empty && parsed.valid) {
+      rec.phone = parsed.digits;
+      rec.phoneDisplay = parsed.display;
+    }
+
+    const url = buildWhatsappUrl(parsed.digits, rec);
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+
+    if (statusEl) {
+      statusEl.className = 'wa-status';
+      if (win) {
+        statusEl.innerHTML = parsed.digits
+          ? `✅ WhatsApp opened for <strong>${escapeHtml(parsed.display)}</strong>. Tap Send in WhatsApp!`
+          : `✅ WhatsApp opened! Select a contact and tap Send.`;
+      } else {
+        statusEl.innerHTML = `ℹ️ Popup blocked by browser — <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">click here to open WhatsApp directly</a>.`;
+      }
+    }
+  }
+
   /* ---------------- STEP 2 -> STEP 3: Voter Name & Candidate List ---------------- */
   function submitVoterName() {
     const name = $('voterNameInput').value.trim();
+    const rawPhone = ($('voterPhoneInput')?.value || '').trim();
+    const parsedPhone = normalizeWhatsappPhone(rawPhone);
     const note = $('voterNoteInput').value.trim();
     const errEl = $('nameErrorMsg');
 
     if (name.length < 2) {
       errEl.textContent = 'Please enter your full name (at least 2 characters).';
+      errEl.classList.remove('hidden');
+      playErrorBuzz();
+      return;
+    }
+
+    if (state.settings.enableWhatsapp && state.settings.requireWhatsappPhone && (parsedPhone.empty || !parsedPhone.valid)) {
+      errEl.textContent = getWhatsappCountryCode() === '91'
+        ? 'Please enter a valid 10-digit WhatsApp number.'
+        : 'Please enter a valid WhatsApp number.';
+      errEl.classList.remove('hidden');
+      playErrorBuzz();
+      return;
+    }
+
+    if (!parsedPhone.empty && !parsedPhone.valid) {
+      errEl.textContent = getWhatsappCountryCode() === '91'
+        ? 'WhatsApp number must be a valid 10-digit Indian mobile number (starting with 6–9).'
+        : 'Please enter a valid WhatsApp number (8–15 digits).';
       errEl.classList.remove('hidden');
       playErrorBuzz();
       return;
@@ -1444,7 +1601,12 @@
     }
 
     errEl.classList.add('hidden');
-    currentVoter = { name, note };
+    currentVoter = {
+      name,
+      phone: parsedPhone.valid ? parsedPhone.digits : '',
+      phoneDisplay: parsedPhone.valid ? parsedPhone.display : '',
+      note,
+    };
     markedCandidateId = null;
     openBallotStep();
   }
@@ -1547,6 +1709,8 @@
       slipNo,
       timestamp: now,
       voterName: currentVoter.name,
+      phone: currentVoter.phone || '',
+      phoneDisplay: currentVoter.phoneDisplay || '',
       voterNote: currentVoter.note || '',
       hash,
     };
@@ -1555,6 +1719,7 @@
     state.voterRoll.unshift({
       serial: state.slipCounter,
       voterName: currentVoter.name,
+      voterPhone: currentVoter.phoneDisplay || '',
       voterNote: currentVoter.note || '',
       timestamp: now,
     });
@@ -1583,6 +1748,11 @@
 
       if (state.settings.autoPrint) {
         setTimeout(() => printVotePaper(record), 1200);
+      }
+      if (state.settings.enableWhatsapp && state.settings.autoOpenWhatsapp && record.phone) {
+        setTimeout(() => {
+          if (lastVoteRecord === record) openWhatsappConfirmation(record, record.phone, true);
+        }, 1500);
       }
       startResetTimerIfEnabled();
     }, 1150);
@@ -1628,6 +1798,18 @@
     $('rsSlipNo').textContent = rec.slipNo;
     $('rsVoterName').textContent = rec.voterName;
     $('rsHash').textContent = rec.hash;
+
+    const waBox = $('whatsappBox');
+    if (waBox) {
+      waBox.classList.toggle('hidden', !state.settings.enableWhatsapp);
+      const waInput = $('rcptWhatsappPhone');
+      if (waInput) waInput.value = rec.phoneDisplay || '';
+      const waStatus = $('whatsappStatusText');
+      if (waStatus) {
+        waStatus.className = 'wa-status';
+        waStatus.textContent = t('waShareHint');
+      }
+    }
   }
 
   function printVotePaper(rec) {
@@ -1867,6 +2049,7 @@
       if (!q) return true;
       return (
         String(v.voterName || '').toLowerCase().includes(q) ||
+        String(v.voterPhone || '').toLowerCase().includes(q) ||
         String(v.voterNote || '').toLowerCase().includes(q)
       );
     });
@@ -1878,17 +2061,18 @@
     }
 
     tbody.innerHTML = filtered
-      .map(
-        (v, idx) => `
+      .map((v, idx) => {
+        const meta = [v.voterPhone, v.voterNote].filter(Boolean).join(' • ') || '-';
+        return `
         <tr>
           <td><strong>#${v.serial || (filtered.length - idx)}</strong></td>
           <td><strong>${escapeHtml(v.voterName)}</strong></td>
-          <td>${escapeHtml(v.voterNote || '-')}</td>
+          <td>${escapeHtml(meta)}</td>
           <td class="small">${escapeHtml(formatDateTime(v.timestamp).full)}</td>
           <td><span class="badge badge-green">✓ Voted</span></td>
         </tr>
-      `
-      )
+      `;
+      })
       .join('');
   }
 
@@ -1977,6 +2161,12 @@
     $('setAutoPrint').checked = !!s.autoPrint;
     $('setShowVoterOnSlip').checked = !!s.showVoterOnSlip;
     $('setSlipFooter').value = s.slipFooter;
+
+    $('setEnableWhatsapp').checked = s.enableWhatsapp !== false;
+    $('setRequireWhatsappPhone').checked = !!s.requireWhatsappPhone;
+    $('setAutoOpenWhatsapp').checked = !!s.autoOpenWhatsapp;
+    $('setWhatsappCountryCode').value = s.whatsappCountryCode || '91';
+    $('setWhatsappTemplate').value = s.whatsappTemplate || DEFAULT_WHATSAPP_TEMPLATE;
   }
 
   function saveSettingsFromForm() {
@@ -1999,6 +2189,16 @@
     s.autoPrint = $('setAutoPrint').checked;
     s.showVoterOnSlip = $('setShowVoterOnSlip').checked;
     s.slipFooter = $('setSlipFooter').value.trim() || 'Thank you for voting!';
+
+    s.enableWhatsapp = $('setEnableWhatsapp').checked;
+    s.requireWhatsappPhone = $('setRequireWhatsappPhone').checked;
+    s.autoOpenWhatsapp = $('setAutoOpenWhatsapp').checked;
+    s.whatsappCountryCode = $('setWhatsappCountryCode').value.replace(/\D/g, '') || '91';
+    s.whatsappTemplate = $('setWhatsappTemplate').value.trim() || DEFAULT_WHATSAPP_TEMPLATE;
+
+    if ($('whatsappBox') && lastVoteRecord) {
+      $('whatsappBox').classList.toggle('hidden', !s.enableWhatsapp);
+    }
 
     saveState();
     applySettingsToUi();
@@ -2131,8 +2331,17 @@
       if (!voteCasting) returnToScanStep();
     });
 
-    // Step 4: Receipt, Voice & Print
+    // Step 4: Receipt, Voice, WhatsApp & Print
     $('btnPrintSlip').addEventListener('click', () => printVotePaper(lastVoteRecord));
+    $('btnSendWhatsapp').addEventListener('click', () => openWhatsappConfirmation(lastVoteRecord));
+    $('rcptWhatsappPhone').addEventListener('focus', pauseResetCountdown);
+    $('rcptWhatsappPhone').addEventListener('input', pauseResetCountdown);
+    $('rcptWhatsappPhone').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        openWhatsappConfirmation(lastVoteRecord);
+      }
+    });
     $('btnReplayVoice').addEventListener('click', () => {
       if (lastVoteRecord) {
         speakText(formatVoiceMessage(state.settings.voiceTemplate, lastVoteRecord.voterName), true, true);
@@ -2202,11 +2411,12 @@
     // Admin Voters Who Voted (Participation only — secret ballot)
     $('logSearchInput').addEventListener('input', renderAdminWhoVoted);
     $('btnExportLogCsv').addEventListener('click', () => {
-      const rows = [['No', 'Voter Name', 'Mobile / Ward', 'Date & Time', 'Status']];
+      const rows = [['No', 'Voter Name', 'WhatsApp / Mobile', 'Roll No / Ward', 'Date & Time', 'Status']];
       (state.voterRoll || []).forEach((v, idx) =>
         rows.push([
           v.serial || ((state.voterRoll.length || 0) - idx),
           v.voterName,
+          v.voterPhone || '',
           v.voterNote || '',
           formatDateTime(v.timestamp).full,
           'Voted',
@@ -2430,6 +2640,29 @@
         voterNote: 'Ward 1',
         hash: 'VRF-TEST0001',
       });
+    });
+
+    $('btnTestWhatsapp').addEventListener('click', () => {
+      const oldCc = state.settings.whatsappCountryCode;
+      state.settings.whatsappCountryCode = $('setWhatsappCountryCode').value.replace(/\D/g, '') || '91';
+      const parsed = normalizeWhatsappPhone($('testWhatsappPhone').value);
+      state.settings.whatsappCountryCode = oldCc;
+
+      if (!parsed.empty && !parsed.valid) {
+        showToast('Enter a valid WhatsApp number (or leave blank to pick a contact).');
+        playErrorBuzz();
+        return;
+      }
+
+      const sampleRec = {
+        slipNo: '#TEST',
+        timestamp: Date.now(),
+        voterName: 'Prashant Kulkarni',
+        hash: 'VRF-TEST0001',
+      };
+      const url = buildWhatsappUrl(parsed.digits, sampleRec, $('setWhatsappTemplate').value.trim() || DEFAULT_WHATSAPP_TEMPLATE);
+      const win = window.open(url, '_blank', 'noopener,noreferrer');
+      showToast(win ? '✅ Opening WhatsApp test message…' : 'Popup blocked — allow popups for WhatsApp.');
     });
 
     $('btnSaveSettings').addEventListener('click', saveSettingsFromForm);
