@@ -1509,6 +1509,40 @@
       badgeEl.className = 'badge badge-navy';
     }
 
+    const smsMessage = formatSmsMessage(state.settings.smsTemplate, rec);
+
+    // Native Android APK Bridge: silent zero-API SMS directly from the phone's own SIM!
+    if (window.AndroidSmsBridge && typeof window.AndroidSmsBridge.sendSms === 'function') {
+      window.onAndroidSmsResult = (ok, detail) => {
+        if (ok) {
+          if (statusEl) {
+            statusEl.className = 'scb-status ok';
+            statusEl.textContent = `✅ Silent SMS sent from phone SIM to ${parsed.masked}!`;
+          }
+          if (badgeEl) {
+            badgeEl.textContent = 'Sent (SIM) ✓';
+            badgeEl.className = 'badge badge-green';
+          }
+        } else {
+          if (statusEl) {
+            statusEl.className = 'scb-status err';
+            statusEl.textContent = `⚠️ ${detail || 'SIM SMS failed. Check SEND_SMS permission & SIM pack.'}`;
+          }
+          if (badgeEl) {
+            badgeEl.textContent = 'Failed';
+            badgeEl.className = 'badge badge-amber';
+          }
+        }
+      };
+      try {
+        window.AndroidSmsBridge.sendSms(parsed.e164, smsMessage);
+        return true;
+      } catch {
+        window.onAndroidSmsResult(false, 'Android SIM bridge error.');
+        return false;
+      }
+    }
+
     try {
       const resp = await fetch('/api/send-sms', {
         method: 'POST',
@@ -1519,7 +1553,7 @@
           voterName: rec.voterName,
           slipNo: rec.slipNo,
           hash: rec.hash,
-          message: formatSmsMessage(state.settings.smsTemplate, rec),
+          message: smsMessage,
         }),
       });
       const data = await resp.json().catch(() => ({}));
